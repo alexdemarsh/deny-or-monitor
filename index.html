@@ -1,0 +1,1297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deny or monitor?</title>
+<meta name="description" content="Should a seller of dual-use goods refuse a suspicious order, or fill it and watch? An interactive model of how the choice depends on who else is screening.">
+<link rel="canonical" href="https://alexdemarsh.github.io/deny-or-monitor/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://alexdemarsh.github.io/deny-or-monitor/">
+<meta property="og:title" content="Deny or monitor?">
+<meta property="og:description" content="Should a seller of dual-use goods refuse a suspicious order, or fill it and watch? An interactive model of how the choice depends on who else is screening.">
+<meta name="twitter:card" content="summary">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:ital,wght@0,400..700;1,400..700&family=Besley:wght@700..800&display=swap">
+<style>
+/* Concept: an order book in triplicate. Each policy is a copy of the form:
+   deny = white, approve and monitor = canary, deny and refer = pink.
+   Those paper colours mean the same thing everywhere on the page. */
+:root{
+  color-scheme:light;
+  --ground:#fff; --ink:#1b2160; --muted:#535a87; --rule:#cfd4ec; --tint:#eef0fb; --link:#2f3fb0;
+  --band:#25307f; --onband:#fff; --onband2:#cdd3f7;
+  --harm:#cf2338; --caught:#2f3fb0; --blocked:#93a2f0; --elsewhere:#eba313; --deterred:#d3d6e4; --honest:#9b958f;
+  --canary:#ffe16b; --pink:#ffc6d4; --white:#fff; --paperink:#1b2160;
+}
+[data-theme="dark"]{
+  color-scheme:dark;
+  --ground:#12163a; --ink:#eceefb; --muted:#aab1dc; --rule:#343b75; --tint:#1b2150; --link:#a9b6ff;
+  --band:#222b72; --onband:#fff; --onband2:#c3caf3;
+  --harm:#f0596b; --caught:#7f90ff; --blocked:#4353b8; --elsewhere:#e6a834; --deterred:#4d5486; --honest:#a39d98;
+  --canary:#f0d25e; --pink:#f0b1c1; --white:#e3e6f5;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --ground:#12163a; --ink:#eceefb; --muted:#aab1dc; --rule:#343b75; --tint:#1b2150; --link:#a9b6ff;
+    --band:#222b72; --onband:#fff; --onband2:#c3caf3;
+    --harm:#f0596b; --caught:#7f90ff; --blocked:#4353b8; --elsewhere:#e6a834; --deterred:#4d5486; --honest:#a39d98;
+    --canary:#f0d25e; --pink:#f0b1c1; --white:#e3e6f5;
+  }
+}
+/* paper keeps dark ink in both themes */
+.sheet{
+  --ink:#1b2160; --muted:#434972; --rule:#1b216055; --harm:#c01c32; --honest:#8d8781;
+  color:var(--ink);background:var(--paper);padding:26px 20px 20px;
+  -webkit-mask:radial-gradient(circle 5px at 50% 0,#0000 96%,#000) 50% 0/20px 100%;
+  mask:radial-gradient(circle 5px at 50% 0,#0000 96%,#000) 50% 0/20px 100%;
+}
+.canary{--paper:var(--canary)}.pink{--paper:var(--pink)}.white{--paper:var(--white)}
+
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:76px}
+body{margin:0;background:var(--ground);color:var(--ink);font:17px/1.55 Archivo,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3,.finding,.verdict,.big,.stamp{font-family:Besley,Rockwell,Georgia,serif;text-wrap:balance}
+h1{font-weight:700;font-size:clamp(36px,4.6vw,58px);line-height:1.06;letter-spacing:-.015em;margin:0 0 20px}
+h2{font-weight:700;font-size:clamp(26px,3.2vw,40px);line-height:1.12;letter-spacing:-.01em;margin:0}
+h3{font-weight:700;font-size:20px;line-height:1.25;margin:0 0 8px}
+p{margin:0 0 14px}
+a{color:var(--link);text-underline-offset:3px}
+:focus-visible{outline:3px solid var(--elsewhere);outline-offset:3px}
+.prose{max-width:680px}
+ul.prose,ol.prose{padding-left:22px}.prose li{margin-bottom:10px}
+.scroll{overflow-x:auto}
+.sub{color:var(--muted);font-size:14px;line-height:1.5}
+
+/* full-width bands share one gutter */
+.hero,.toc,.part,footer{padding-inline:max(20px,calc((100% - 1180px)/2))}
+.part{padding-block:clamp(48px,6vw,84px)}
+.part+.part:not(.sim){border-top:1px solid var(--rule)}
+.sim+.part.part{border-top:0}
+.head{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:start;margin-bottom:22px}
+.head h2{max-width:820px;padding-top:3px}
+.box{font:600 20px/1 Archivo,sans-serif;width:44px;height:44px;display:grid;place-items:center;border:2px solid currentColor}
+.part>h3{margin-top:44px}
+
+/* hero */
+.hero{background:var(--band);color:var(--onband);padding-block:24px clamp(40px,5vw,68px)}
+.mast{display:flex;justify-content:space-between;gap:16px;font-size:15px;font-weight:600;margin-bottom:clamp(32px,4.5vw,60px)}
+.mast span+span{font-weight:400;color:var(--onband2);text-align:right}
+.open{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:48px;align-items:start}
+.lede{font-size:18px;max-width:560px}
+.answer{font-size:21px;line-height:1.35;margin:22px 0 0}
+.hero figure{margin:0}
+.hero figcaption{color:var(--onband2);margin-top:18px}
+.forms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start}
+.forms h2{font-size:20px;line-height:1.2;min-height:2.4em;margin-bottom:10px}
+.field{display:flex;justify-content:space-between;align-items:end;gap:12px;border-bottom:1px solid var(--rule);padding:6px 0;font-size:14px;line-height:1.3}
+.field b{font-size:16px;font-variant-numeric:tabular-nums}
+.stamp{width:max-content;max-width:100%;margin:20px auto 20px;padding:6px 14px 8px;border:4px solid var(--harm);color:var(--harm);font-weight:800;font-size:25px;line-height:1.1;white-space:nowrap;transform:rotate(-5deg)}
+.forms .row{grid-template-columns:104px minmax(0,1fr) 26px;margin:7px 0}
+.forms .track{height:18px}
+@media (prefers-reduced-motion:no-preference){
+  .stamp{animation:land .28s .35s cubic-bezier(.3,0,.6,1) both}
+  .sheet+.sheet .stamp{animation-delay:.8s}
+  @keyframes land{from{opacity:0;transform:rotate(-11deg) scale(1.7)}}
+}
+
+/* where a number comes from */
+.src{display:inline-block;font:600 13px/1.3 Archivo,sans-serif;letter-spacing:0;padding:2px 8px 3px;border:1.5px solid currentColor;white-space:nowrap;vertical-align:middle}
+.src.assumed{border-style:dashed}
+.src.real{background:var(--ink);border-color:var(--ink);color:var(--ground)}
+h3 .src{margin-left:8px}
+.num .big{display:inline-block;margin-right:12px}.num .src{margin-bottom:12px}.num .txt{display:block}
+.origin{padding-block:26px;padding-inline:max(20px,calc((100% - 1180px)/2));background:var(--tint);display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:18px 48px;align-items:center}
+.origin h2{font-size:24px;line-height:1.2;margin-bottom:6px}.origin p{margin:0}
+.origin ul{list-style:none;margin:0;padding:0;display:grid;gap:10px;font-size:15.5px;line-height:1.4}
+.origin li{display:grid;grid-template-columns:142px minmax(0,1fr);gap:12px;align-items:start}.origin li .src{justify-self:start}
+.forms .src{margin:4px 0}
+
+/* section links */
+.toc{display:flex;gap:4px 24px;overflow-x:auto;white-space:nowrap;background:var(--ground);border-bottom:1px solid var(--rule);font-size:15px;font-weight:600}
+.toc a{flex:none;color:var(--muted);text-decoration:none;display:flex;align-items:center;min-height:54px;border-block:3px solid transparent}
+.toc a:hover{color:var(--ink)}
+.toc a[aria-current]{color:var(--ink);border-bottom-color:var(--harm)}
+@media (min-width:900px){.toc{position:sticky;top:0;z-index:5}}
+
+/* 1: the three copies */
+.copies{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:auto auto auto;gap:0 18px;margin:30px 0 0}
+.copies .sheet{display:grid;grid-row:span 3;grid-template-rows:subgrid}
+.copies h3{font-size:24px;margin-bottom:14px}
+.copies p{border-top:1px solid var(--rule);padding:10px 0 14px;margin:0}
+.copies p b{display:block}
+.copies .white{box-shadow:inset 0 0 0 1px #1b216055}
+figure.diagram{margin:22px 0 0;display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:40px;align-items:start}
+figcaption{padding-top:20px}.hero figcaption{padding-top:0}
+
+/* 2 and 6 */
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 40px;margin:28px 0 32px}
+.ideas{grid-template-rows:auto auto auto}
+.idea{display:grid;grid-row:span 3;grid-template-rows:subgrid}
+.idea .num{border-top:1px solid var(--rule);padding-top:12px;font-size:16px;line-height:1.4}
+.big{display:block;font-weight:700;font-size:clamp(34px,3.6vw,46px);line-height:1.1;letter-spacing:-.02em}
+.levels{margin:18px 0 30px;border-bottom:1px solid var(--rule)}
+.level{display:grid;grid-template-columns:220px 300px minmax(0,1fr);gap:8px 32px;border-top:1px solid var(--rule);padding:22px 0;align-items:start}
+.level p{margin:0;max-width:600px}
+.lv{font-weight:600;line-height:1.35}
+.verdict{font-weight:700;font-size:25px;line-height:1.15}
+.verdict span{display:inline-block;padding:5px 12px 7px;margin:-5px 0;background:var(--paper);color:var(--paperink)}
+
+/* 3: the trade-off */
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:26px 0 8px}
+.cards button{display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;text-align:left;font-weight:400;font-size:16px;line-height:1.45;padding:18px 20px 20px;border:2px solid var(--rule);color:var(--ink)}
+.cards button:hover{background:var(--tint)}
+.cards button[aria-pressed=true]{background:var(--tint);border-color:var(--ink);color:var(--ink);box-shadow:0 6px 0 var(--ink)}
+.cards .kind{font:700 21px/1.2 Besley,Georgia,serif}
+.cards .big{margin-top:14px}
+.cards .vs{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;margin:16px 0 12px;align-items:center;font-size:15px}
+.chip{justify-self:start;padding:2px 10px 3px;background:var(--paper);color:var(--paperink);font-weight:700}
+.chip.white{box-shadow:inset 0 0 0 1px #1b216055}
+.own{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 40px;background:var(--tint);padding:20px 24px 14px;margin:26px 0 0}
+.own h3{grid-column:1/-1;font-size:17px}
+#worth .finding{margin-top:30px}
+.tips{margin:22px 0 8px;font-size:15px}
+.tip{display:grid;grid-template-columns:220px minmax(0,1fr);gap:16px;align-items:center;margin:0 0 10px}
+.tip .bar{position:relative;display:flex;height:34px}
+.tip .seg{background:var(--paper);color:var(--paperink);display:flex;align-items:center;justify-content:center;overflow:hidden;white-space:nowrap;font-weight:600;font-size:14px;border-right:2px solid var(--ground)}
+.tip .seg.white{box-shadow:inset 0 0 0 1px #1b216088}
+.tip .pin{position:absolute;top:-10px;bottom:0;width:0;border-left:3px solid var(--ink);margin-left:-1.5px}
+.tip .span{position:relative;height:30px}
+.tip .span i{position:absolute;top:15px;height:4px;background:var(--muted)}
+.tip .span b{position:absolute;top:8px;width:18px;height:18px;margin-left:-9px;border-radius:50%;background:var(--ink)}
+.tip .ax{position:relative;height:22px;font-size:13.5px;color:var(--muted)}
+.tip .ax span{position:absolute;transform:translateX(-50%)}
+.tip .ax span:first-child{transform:none}.tip .ax span:last-child{transform:translateX(-100%)}
+.maps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 48px;margin:20px 0 8px}
+.maps h4{margin:0 0 6px;font-size:16px}
+.map{table-layout:fixed;border-collapse:separate;border-spacing:2px;margin:0;font-size:14px;font-variant-numeric:tabular-nums}
+.map th,.map td{border:0;padding:0;text-align:center;vertical-align:middle;height:34px;font-weight:400}
+.map thead th{height:24px;text-align:left;font-size:13px;color:var(--muted)}
+.map tr>:first-child{width:66px;text-align:left;font-size:13.5px;color:var(--muted);white-space:nowrap}
+.map td{color:var(--paperink)}
+.map td.you{outline:3px solid var(--ink);outline-offset:-1px;font-weight:700}
+[data-theme="dark"] .map td.you{outline-color:var(--harm)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .map td.you{outline-color:var(--harm)}}
+#worth details{margin-top:0}
+#worth .evidence{margin-top:34px}
+
+/* 4: simulator */
+.sim{background:var(--band);--link:#fff}
+.sim>.head,.sim>.prose,.sim>.presets,.sim>.finding,.sim>.sub{color:var(--onband)}
+.sim>.sub{color:var(--onband2);max-width:820px;margin-bottom:26px}
+.finding{font-weight:700;font-size:clamp(20px,2.3vw,27px);line-height:1.3;margin:26px 0 10px;max-width:900px}
+.finding em{font-style:normal}
+.presets{display:flex;flex-wrap:wrap;gap:10px;margin:22px 0 0}
+button{font:600 15px/1.3 Archivo,sans-serif;min-height:44px;padding:8px 16px;border:2px solid currentColor;border-radius:0;background:transparent;color:inherit;cursor:pointer}
+button:hover{background:#ffffff1f}
+button[aria-pressed=true]{background:#fff;border-color:#fff;color:#1b2160}
+.grid{display:grid;grid-template-columns:320px minmax(0,1fr);background:var(--ground);color:var(--ink)}
+.controls{padding:24px;font-size:15px;background:var(--tint)}
+.controls h3{font-size:17px;margin:26px 0 8px}
+.controls h3:first-child{margin-top:0}
+.ctl{margin:0 0 14px}
+.ctl label{display:flex;justify-content:space-between;gap:8px;font-size:15px;font-weight:600}
+.ctl label b{font-variant-numeric:tabular-nums}
+.ctl .hint{font-size:13.5px;color:var(--muted);line-height:1.35}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:32px;background:transparent;margin:0;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:4px;background:var(--muted)}
+input[type=range]::-moz-range-track{height:4px;background:var(--muted)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:26px;background:var(--link);margin-top:-11px;border:0}
+input[type=range]::-moz-range-thumb{width:16px;height:26px;border-radius:0;background:var(--link);border:0}
+.sim .grid,#project .grid{--link:#2f3fb0}
+[data-theme="dark"] .sim .grid,[data-theme="dark"] #project .grid{--link:#a9b6ff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .sim .grid,:root:not([data-theme="light"]) #project .grid{--link:#a9b6ff}}
+.chart{padding:24px 28px 8px}
+.rest .chart{border-top:1px solid var(--rule)}
+.cap{font-size:14.5px;line-height:1.5;color:var(--muted);margin-bottom:12px;max-width:720px}
+.row{display:grid;grid-template-columns:172px minmax(0,1fr) 50px;align-items:center;gap:10px;margin:7px 0;font-size:14.5px}
+.lab{line-height:1.2}
+.row.best .lab{font-weight:700}
+.val{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.track{height:24px;display:flex}
+.track span{height:100%;display:block}
+.row.best .track{outline:2px solid var(--ink);outline-offset:2px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;color:var(--muted);margin:8px 0 12px}
+.legend i{display:inline-block;width:12px;height:12px;margin-right:6px;vertical-align:-1px}
+.svgwrap{width:100%;height:270px}
+svg text{font-family:inherit;fill:var(--muted);font-size:13px}
+@media (min-width:861px){
+  #routineGrid .controls{grid-row:1/3;position:sticky;top:55px;max-height:calc(100vh - 55px);overflow-y:auto;overscroll-behavior:auto}
+  #routineGrid{align-items:start;grid-template-rows:auto 1fr;background:linear-gradient(90deg,var(--tint) 320px,var(--ground) 0)}
+}
+
+/* diagrams */
+.dg{display:block;width:100%;min-width:640px;height:auto;font-size:13px}
+.dg text{fill:var(--ink)}
+.dg .q,.dg .q text,.dg .hd text{fill:var(--muted);font-size:12.5px}
+.dg .hd text{font-weight:600}
+.dg .b{font-weight:700;font-size:13.5px}
+.dg .ch path{fill:none;stroke:var(--muted);stroke-width:1.25}
+.dg .nf path{fill:none;stroke:var(--ink);stroke-width:2.5}
+.dg .bf path{fill:none;stroke:var(--ink);stroke-width:1.75;stroke-dasharray:5 4}
+.dg .mk{fill:var(--muted)}.dg .mk2{fill:var(--ink)}
+.dg .bx rect,.dg .key{fill:var(--ground);stroke:var(--muted);stroke-width:1.25}
+.dg .key{stroke:var(--ink);stroke-width:2.5}
+.dg rect.mon{fill:var(--canary);stroke:none}.dg rect.ref{fill:var(--pink);stroke:none}
+.dg .deterred{fill:var(--deterred)}.dg .caught{fill:var(--caught)}.dg .harm{fill:var(--harm)}.dg .elsewhere{fill:var(--elsewhere)}
+.dg text.k{fill:var(--paperink)}.dg text.w{fill:#fff}
+[data-theme="dark"] .dg text.w{fill:#12163a}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .dg text.w{fill:#12163a}}
+
+/* 5: project layer */
+.notional{border:2px dashed var(--harm);padding:14px 18px;margin:0 0 20px;max-width:820px;font-size:16px}
+.drops{margin:36px 0;display:grid;gap:18px}
+.drop{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 32px;align-items:center}
+.drop .bar{background:var(--tint);display:block}
+.drop .bar b{display:block;width:var(--v);background:var(--harm);color:#fff;padding:8px 14px 10px}
+[data-theme="dark"] .drop .bar b{color:#12163a}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .drop .bar b{color:#12163a}}
+.drop p{margin:0;max-width:520px}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 40px}
+#project{margin-top:36px}
+#project .grid{margin-top:22px;border:1px solid var(--rule)}
+.multiples{padding:4px 28px 16px}
+.mult{padding:18px 0;border-top:1px solid var(--rule)}
+.mult:first-child{border-top:0}
+.mult .row{grid-template-columns:112px minmax(0,1fr) 46px}
+.mult .note{font-size:14px;color:var(--muted);margin-top:8px}
+#project .finding{font-size:22px;margin-top:0}
+#project .legend{margin:20px 28px 0}
+
+/* 7 */
+table{border-collapse:collapse;width:100%;font-size:15.5px;line-height:1.45;margin:16px 0 22px}
+th,td{text-align:left;vertical-align:top;padding:11px 20px 11px 0;border-bottom:1px solid var(--rule)}
+th{font-weight:700;border-bottom:2px solid var(--ink)}
+td:first-child{font-weight:600}
+.funnel .row{grid-template-columns:112px minmax(0,1fr) 66px}
+.steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin:20px 0 24px;border-top:4px solid var(--ink)}
+.steps div{padding:14px 18px 16px 0;font-size:15px;line-height:1.45}
+.steps b{display:block;font:700 28px/1.2 Besley,Georgia,serif;margin-bottom:4px}
+.steps .hl{background:var(--canary);color:var(--paperink);padding-inline:14px;margin-right:18px}
+
+/* 8: headings in the margin, text beside them */
+.appendix{display:grid;grid-template-columns:250px minmax(0,1fr);column-gap:50px}
+.appendix>*{grid-column:2}
+.appendix>.head{grid-column:1/-1}
+.appendix>h3{grid-column:1;margin:30px 0 0}
+.appendix>h3+*{margin-top:30px}
+.formula{background:var(--tint);padding:14px 18px;margin:4px 0 18px;max-width:760px}
+details{border-top:1px solid var(--rule)}
+details:last-child{border-bottom:1px solid var(--rule)}
+summary{cursor:pointer;font-weight:600;padding:14px 0}
+summary:hover{color:var(--link)}
+details[open]{padding-bottom:16px}
+
+footer{background:var(--band);color:var(--onband2);padding-block:44px 56px;font-size:15px}
+footer p{max-width:820px;margin:0}
+
+@media (max-width:1100px){.open,.origin{grid-template-columns:minmax(0,1fr)}.open{gap:36px}.lede{max-width:680px}figure.diagram{grid-template-columns:minmax(0,1fr);gap:14px}.level{grid-template-columns:200px minmax(0,1fr)}.level p:last-child{grid-column:2}}
+@media (max-width:860px){
+  .grid,.copies,.trio,.appendix,.steps,.pair,.cards,.own,.maps{grid-template-columns:minmax(0,1fr)}
+  .copies,.ideas{grid-template-rows:none}
+  .copies .sheet,.idea{grid-row:auto;grid-template-rows:none}
+  .copies{gap:16px}.trio{gap:28px}
+  .appendix>*,.appendix>h3{grid-column:1}
+  .appendix>h3+*{margin-top:10px}
+  .steps{border-top:0;border-left:4px solid var(--ink)}.steps div{padding:10px 16px}.steps .hl{margin:0}
+}
+@media (max-width:860px){.drop .bar b{padding-inline:8px}}
+@media (min-width:601px) and (max-width:860px){.controls>div:not(.ctl),#ctlB{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 32px}}
+@media (max-width:600px){
+  body{font-size:16px}.drop .big{font-size:28px}
+  .forms{grid-template-columns:minmax(0,1fr)}.forms h2{min-height:0}
+  .head{gap:12px}.box{width:36px;height:36px;font-size:17px}
+  .tip{grid-template-columns:minmax(0,1fr);gap:4px}.tip .pin{top:-3px}.own{padding-inline:16px}.map{font-size:12.5px}.map tr>:first-child{width:54px;font-size:12px}
+  .level,.drop{grid-template-columns:minmax(0,1fr)}.level p:last-child{grid-column:1}
+  .presets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}button{padding:8px 10px}
+  .controls,.chart{padding-inline:16px}.multiples{padding-inline:16px}#project .legend{margin-inline:16px}
+  .row{grid-template-columns:104px minmax(0,1fr) 44px}
+  table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:700}.stack td:empty{display:none}
+}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<main>
+
+<header class="hero">
+  <div class="mast"><span>Deny or monitor?</span><span>Screening dual-use goods and services. A working draft.</span></div>
+  <div class="open">
+  <div>
+    <h1>Refuse the order, or fill it and watch?</h1>
+    <p class="lede">A company that sells something dangerous in the wrong hands, such as synthetic DNA, gets an order from a customer it suspects. It can refuse. Or it can fill the order and watch, hoping to catch the buyer in the act. This site works through that choice with a simple model of how the buyer thinks.</p>
+    <p class="answer">The short answer: <b>it depends on who else is screening.</b></p>
+  </div>
+  <figure>
+    <div class="forms" id="heroSm"></div>
+    <figcaption class="sub">Same DNA synthesis firm, same suspicious orders. Bars show expected harm per 100 malicious buyers, counting both misuse that gets through and honest customers wrongly refused or watched; shorter is better. One misuse is counted as equal to 84 wrongful refusals (<a href="#worth" style="color:inherit">section 3</a> explains why). The best choice is outlined. Every number here is a model assumption or a model result, not real-world data.</figcaption>
+  </figure>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Sections">
+  <a href="#dilemma">1. The dilemma</a>
+  <a href="#why">2. Why it depends</a>
+  <a href="#worth">3. What flips the answer</a>
+  <a href="#try">4. Try it</a>
+  <a href="#catastrophic">5. Catastrophic projects</a>
+  <a href="#publicity">6. Public or quiet?</a>
+  <a href="#lessons">7. Other fields</a>
+  <a href="#model">8. The model</a>
+</nav>
+
+<aside class="origin" aria-labelledby="keyTitle">
+  <div><h2 id="keyTitle">The percentages come from a model, not from data</h2>
+  <p>They show what follows from a set of illustrative assumptions. Use them to compare options, not to predict what would happen in a real market.</p></div>
+  <ul>
+    <li><span class="src model">Model result</span><span>Calculated by the model. Change the assumptions and it changes.</span></li>
+    <li><span class="src assumed">Model assumption</span><span>A value we chose to feed in, such as how easily a refused buyer finds another supplier.</span></li>
+    <li><span class="src real">Published figure</span><span>A real number from a cited source. These are the exception.</span></li>
+  </ul>
+</aside>
+
+<section class="part" id="dilemma">
+  <div class="head"><span class="box" aria-hidden="true">1</span><h2>Each option buys something and costs something</h2></div>
+  <p class="prose">The provider can be any seller of a dual-use good or service: equipment, precursors, DNA synthesis, cell lines, lab or cloud access. Misuse is a crime, so a buyer who is caught faces arrest, not just a lost order. Most flagged customers are honest (the model assumes 95%), so every option also has a cost when the flag is wrong.</p>
+  <div class="copies">
+    <div class="sheet white"><h3>Deny</h3><p><b>Buys</b> certainty that this order is not misused.</p><p><b>Costs</b> tells the buyer they were flagged; they may simply buy elsewhere. An honest customer is turned away.</p></div>
+    <div class="sheet canary"><h3>Approve and monitor</h3><p><b>Buys</b> a chance to catch the buyer, and to deter others who believe they are watched.</p><p><b>Costs</b> the buyer holds the good. If monitoring fails, the provider supplied the misuse. Watching costs money and intrudes on honest customers.</p></div>
+    <div class="sheet pink"><h3>Deny and refer</h3><p><b>Buys</b> the refusal becomes a lead: a clearinghouse alerts other suppliers and can refer the buyer to police.</p><p><b>Costs</b> needs a shared network, and burdens honest customers more than a plain refusal.</p></div>
+  </div>
+  <h3>The buyer's beliefs sit in the middle of every choice</h3>
+  <p class="prose">The provider moves first, but what happens next depends on what the buyer believes. A refusal feeds those beliefs directly. Monitoring feeds them only when arrests become known.</p>
+  <figure class="diagram">
+    <div class="scroll">
+    <svg class="dg" viewBox="0 0 760 800" role="img" aria-label="Flow of one flagged request: the provider approves and monitors, or denies; the buyer stops, proceeds, abandons or seeks a substitute; outcomes are deterred, interdicted, succeeded or displaced; a sector clearinghouse turns a referral into alerts and police action; beliefs are shaped by denials and by publicised arrests.">
+      <defs>
+        <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="mk"/></marker>
+        <marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="mk2"/></marker>
+      </defs>
+      <g class="hd" text-anchor="middle"><text x="96" y="30">Request</text><text x="272" y="30">Provider decides</text><text x="448" y="30">Buyer decides</text><text x="640" y="30">Outcome</text></g>
+      <g class="ch" marker-end="url(#ar)">
+        <path d="M168 335H184V160H200"/><path d="M184 335V510H200"/>
+        <path d="M344 160H358V110H380"/><path d="M358 160V210H380"/>
+        <path d="M344 510H358V450H380"/><path d="M358 510V560H380"/>
+        <path d="M516 110H568"/><path d="M516 210H542V194H568"/><path d="M542 210V262H568"/>
+        <path d="M516 450H568"/><path d="M516 560H542V536H568"/><path d="M542 560V608H568"/>
+      </g>
+      <g class="nf" marker-end="url(#ar2)"><path d="M272 538V664"/><path d="M448 664V582"/><path d="M516 700H640V636"/></g>
+      <g class="bf" marker-end="url(#ar2)"><path d="M272 482V340H340"/><path d="M448 304V232"/><path d="M448 376V428"/><path d="M712 194H736V340H556"/></g>
+      <g class="q">
+        <text x="282" y="604">report, if referring</text>
+        <text x="440" y="628" text-anchor="end">alerts other suppliers</text>
+        <text x="578" y="692" text-anchor="middle">refers to police</text>
+        <text x="280" y="398">a refusal</text><text x="280" y="413">reveals screening</text>
+        <text x="646" y="362" text-anchor="middle">publicised arrests</text><text x="646" y="377" text-anchor="middle">raise the belief</text>
+      </g>
+      <g class="bx"><rect x="24" y="307" width="144" height="56" rx="2"/><rect class="mon" x="200" y="132" width="144" height="56" rx="2"/><rect class="ref" x="200" y="482" width="144" height="56" rx="2"/>
+        <rect x="380" y="88" width="136" height="44" rx="2"/><rect x="380" y="188" width="136" height="44" rx="2"/><rect x="380" y="428" width="136" height="44" rx="2"/><rect x="380" y="538" width="136" height="44" rx="2"/></g>
+      <rect class="key" x="340" y="304" width="216" height="72" rx="2"/>
+      <rect class="ref" x="200" y="664" width="316" height="72" rx="2"/>
+      <rect class="deterred" x="568" y="82" width="144" height="56" rx="2"/><rect class="caught" x="568" y="166" width="144" height="56" rx="2"/><rect class="harm" x="568" y="234" width="144" height="56" rx="2"/>
+      <rect class="deterred" x="568" y="422" width="144" height="56" rx="2"/><rect class="elsewhere" x="568" y="508" width="144" height="56" rx="2"/><rect class="caught" x="568" y="580" width="144" height="56" rx="2"/>
+      <g text-anchor="middle">
+        <text class="b" x="96" y="331">Flagged request</text><text class="q" x="96" y="348">screening score high</text>
+        <text class="b k" x="272" y="156">Approve</text><text class="q k" x="272" y="173">and monitor</text>
+        <text class="b k" x="272" y="506">Deny</text><text class="q k" x="272" y="523">or deny and refer</text>
+        <text x="448" y="115">Stop</text><text x="448" y="215">Proceed</text><text x="448" y="455">Abandon</text><text x="448" y="565">Seek another supplier</text>
+        <text class="b" x="448" y="328">Buyer's beliefs</text><text x="448" y="345">believed-watch: is it watched?</text><text x="448" y="361">updated by refusals and arrests</text>
+        <text class="b k" x="358" y="688">Sector clearinghouse</text><text class="k" x="358" y="705">pools refusals and weaker signals</text><text class="k" x="358" y="721">coverage: share of suppliers reporting</text>
+        <text class="b" x="640" y="106">Deterred</text><text x="640" y="123">or redirected</text>
+        <text class="b w" x="640" y="190">Interdicted</text><text class="w" x="640" y="207">caught in the act</text>
+        <text class="b w" x="640" y="258">Succeeded</text><text class="w" x="640" y="275">misuse happens</text>
+        <text class="b" x="640" y="446">Deterred</text><text x="640" y="463">walks away</text>
+        <text class="b k" x="640" y="532">Displaced</text><text class="k" x="640" y="549">gets it elsewhere</text>
+        <text class="b w" x="640" y="604">Interdicted</text><text class="w" x="640" y="621">after referral</text>
+      </g>
+      <g class="q"><text x="24" y="772">Thin arrows are choices. Thick arrows are information passed on. Dashed arrows shape the buyer's beliefs.</text></g>
+    </svg>
+    </div>
+    <figcaption class="sub">One flagged request for routine misuse, from the provider's choice to the outcome. "Displaced" is the outcome a deny-everything policy hides: the refusal looks like a win even when the buyer walks to a less careful supplier.</figcaption>
+  </figure>
+</section>
+
+<section class="part" id="why">
+  <div class="head"><span class="box" aria-hidden="true">2</span><h2>A refusal is only as strong as the next supplier's screening</h2></div>
+  <p class="prose">Three ideas explain why the same firm should act differently depending on whether its competitors screen.</p>
+  <div class="trio ideas">
+    <div class="idea">
+      <h3>Refused buyers shop around</h3>
+      <p>A refusal tells the buyer they were flagged. They may give up, or learn which red flags to hide and try a less careful supplier. Where substitutes are easy, denial mostly moves harm; where this provider is a chokepoint, it can be decisive.</p>
+      <p class="num"><b class="big">80%</b><span class="src model">Model result</span><span class="txt">of refused DNA buyers in the model succeed elsewhere when one firm acts alone.</span></p>
+    </div>
+    <div class="idea">
+      <h3>Watching deters only if people believe it</h3>
+      <p>A refused buyer always knows; a watched one usually does not. Quiet monitoring catches people, but their peers see the successes and not the arrests, so the believed risk drifts down. Publicised arrests turn monitoring into deterrence.</p>
+      <p class="num"><b class="big">10% to 4%</b><span class="src model">Model result</span><span class="txt">is how far believed risk falls in the model when monitoring is quiet. When it is public, it rises to <b>17%</b>.</span></p>
+    </div>
+    <div class="idea">
+      <h3>A network turns a refusal into a lead</h3>
+      <p>Without a clearinghouse a refusal is a dead end. With one, it is pooled with weaker signals, other suppliers are alerted, and police can act. Shopping around becomes the very pattern that gets caught. Each link in that chain has its own odds, and the product can be small.</p>
+      <p class="num"><b class="big">88%</b><span class="src model">Model result</span><span class="txt">of DNA buyers in the model are deterred by deny and refer with publicity, industry-wide.</span></p>
+    </div>
+  </div>
+  <h3>So the answer changes with the level of screening</h3>
+  <div class="levels">
+    <div class="level"><div class="lv">Single firm acting alone</div><p class="verdict canary"><span>Monitor</span></p><p>Refused buyers mostly go to competitors, and the firm turns away 19 honest customers per malicious one (a model assumption). Monitoring at least offers a chance of arrest. Publicising it helps only if most of the buyers it scares off would not just switch suppliers.</p></div>
+    <div class="level"><div class="lv">Industry-wide standard with a sector clearinghouse</div><p class="verdict pink"><span>Deny and refer</span></p><p>Substitutes are scarce and refusals are shared, so denial stops harm instead of moving it. What is left of the loss is almost all the cost to honest customers, so better screening precision pays most here.</p></div>
+    <div class="level"><div class="lv">Cross-sector aggregator</div><p class="verdict">Needed for catastrophic risk</p><p>Matters little for routine misuse, but it is the only level that can see a multi-component project coming. See <a href="#catastrophic">section 5</a>.</p></div>
+  </div>
+  <p class="prose"><b>The main judgment call</b> is how many honest customers turned away weigh as much as one misuse incident. The next section shows where that number could come from, and when it changes the answer.</p>
+</section>
+
+<section class="part" id="worth">
+  <div class="head"><span class="box" aria-hidden="true">3</span><h2>What flips the answer: how bad is one misuse, next to one honest customer refused?</h2></div>
+  <p class="prose">Screening always refuses or watches some honest people. Stopping a minor crime is worth annoying a few of them; stopping a death is worth annoying many. Dividing the cost of one misuse by the cost of one wrongful refusal says how many. Start with one of these three.</p>
+  <div class="cards" id="worthCards" role="group" aria-label="How serious is the misuse?"></div>
+  <p class="finding" id="worthFinding" aria-live="polite"></p>
+  <div class="own" id="worthOwn"><h3>Or set the trade-off yourself</h3></div>
+
+  <h3>Where each answer tips over <span class="src model">Model result</span></h3>
+  <p class="prose">Each bar shows the best policy as wrongful refusals get cheaper relative to misuse. The upright line is your setting. The thin line on top shows how far it could move across the evidence on what a refusal costs.</p>
+  <div class="tips" id="tips"></div>
+  <p class="prose sub">Wrongful refusals that weigh as much as one misuse, from 1 to 10,000. Everything else stays at the example's values.</p>
+
+  <h3>What if the other assumptions are wrong too? <span class="src model">Model result</span></h3>
+  <p class="prose">Two questions settle most of the answer: the trade-off above, and how likely monitoring is to catch a misuser. Each cell shows how often refusing (with or without referral) beats monitoring in the model when every other input is drawn at random. Pink means refusing usually wins, yellow means monitoring does, and pale means it depends on the rest.</p>
+  <div class="maps" id="maps"></div>
+  <p class="prose sub">Each number is a percentage of 1,500 random model runs, not of real cases. Across: wrongful refusals that weigh as much as one misuse, labelled where each column starts, up to 10,000. Down: chance that monitoring catches a misuser (<i>detection</i> × <i>enforcement</i>). Outlined: your setting, for DNA synthesis (25%) and cell lines (35%). The random ranges are placeholders, so read the pattern, not the exact figures.</p>
+
+  <div class="evidence">
+  <details>
+    <summary>Where the dollar figures come from</summary>
+    <div class="prose">
+      <p><b>Cost of a misuse.</b> US estimates of what one crime costs society: about $7,900 for a fraud, $167,000 for a serious (aggravated) assault and $14 million for a murder. They come from <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC2835847">McCollister, French and Fang (2010)</a>, moved from 2008 to 2026 dollars.</p>
+      <p><b>Cost of a wrongful refusal.</b> We found no published estimate, so the site uses a range of $300 to $12,500 with $2,000 as the starting point, near the middle on a ratio scale.</p>
+    </div>
+    <div class="scroll">
+    <table class="stack">
+      <thead><tr><th>What a wrongful refusal costs</th><th>Estimate</th><th>Basis</th></tr></thead>
+      <tbody>
+        <tr><td>The customer quickly finds another supplier</td><td>about $300</td><td>Half a day of a scientist's time (our assumption), at the <a href="https://www.bls.gov/ooh/life-physical-and-social-science/medical-scientists.htm">median US wage</a> plus <a href="https://www.bls.gov/news.release/ecec.nr0.htm">benefits</a></td></tr>
+        <tr><td>The customer's work stalls while they reorder</td><td>up to $8,500</td><td>One scientist fully idle for <a href="https://twistbioscience.com/node/7271">15 business days</a>, the slow end of a standard gene order</td></tr>
+        <tr><td>The provider loses the customer for a year</td><td>about $12,500</td><td>One DNA supplier's <a href="https://www.sec.gov/Archives/edgar/data/1581280/000158128025000020/twst-20250930xex991.htm">average revenue per customer and margin</a>, times a one-in-four chance of leaving. Probably high for a typical customer, because a few large accounts raise the average</td></tr>
+      </tbody>
+    </table>
+    </div>
+  </details>
+  <details>
+    <summary>Will customers put up with it?</summary>
+    <div class="prose">
+      <p>Over-zealous screening has a practical limit: customers leave. Unlike the model results, the first two figures here are published ones. By one estimate <a href="https://councilonstrategicrisks.org/2024/05/07/supporting-follow-up-screening-for-flagged-nucleic-acid-synthesis-orders/">about 5% of DNA orders are flagged</a>. In a <a href="https://sift.com/blog/customer-insult-survey/">survey of online shoppers</a>, about a quarter went to another vendor after a purchase was wrongly declined. If both held here, refusing every flagged order would cost a firm roughly 1% of its customers. That is a rough analogy from retail, and many flags are cleared on review.</p>
+      <p>Customers have less reason to leave when every supplier screens the same way, which is another argument for an industry-wide standard. The model does not include customers leaving.</p>
+    </div>
+  </details>
+  <details>
+    <summary>Why there is no price on a catastrophe</summary>
+    <div class="prose">
+      <p>None is needed. With the site's example values, the last answer tips over at about 520 wrongful refusals per misuse. Anything worse gives the same answer, so there is no need to agree on how much worse. Projects that need several components raise a different question, whether anyone can see them coming, and <a href="#catastrophic">section 5</a> treats them separately.</p>
+    </div>
+  </details>
+  </div>
+</section>
+
+<section class="part sim" id="try">
+  <div class="head"><span class="box" aria-hidden="true">4</span><h2>Move the assumptions and watch the answer change</h2></div>
+  <p class="prose">Pick one of the four examples, then move the sliders. The sliders are model assumptions, and every number in the charts is a model result. The simulator starts from the trade-off you chose in <a href="#worth">section 3</a>. Things to try: switch from a single firm to industry-wide; move <i>detection</i> up or down; set <i>publicity-redirect</i> to 0 or 1 and watch public monitoring win or lose.</p>
+  <div class="presets" id="presets" role="group" aria-label="Start from an example"></div>
+  <p class="finding" id="findingA"></p>
+  <p class="sub" id="findingA2"></p>
+  <div class="grid" id="routineGrid">
+        <div class="chart">
+          <h3>Expected loss, in misuse incidents per 100 malicious groups <span class="src model">Model result</span></h3>
+          <div class="cap" id="lossCap"></div>
+          <div class="legend"><span><i style="background:var(--honest)"></i>honest customers, converted to incidents</span><span><i style="background:var(--harm)"></i>misuse incidents, net of arrests</span></div>
+          <div id="lossRows"></div>
+        </div>
+      <div class="controls" id="ctlA">
+        <p><span class="src assumed">Model assumption</span></p>
+        <h3>The market</h3>
+        <div id="ctlMarket"></div>
+        <h3>The adversary</h3>
+        <div id="ctlAdv"></div>
+        <h3>Stakes</h3>
+        <div id="ctlStakes"></div>
+        <h3>Publicity</h3>
+        <div id="ctlPub"></div>
+      </div>
+      <div class="rest">
+        <div class="chart">
+          <h3>Honest customers affected per incident prevented <span class="src model">Model result</span></h3>
+          <div class="cap" id="custCap"></div>
+          <div id="custRows"></div>
+        </div>
+        <div class="chart">
+          <h3>What malicious groups end up doing <span class="src model">Model result</span></h3>
+          <div class="cap">Share of groups that try this provider, averaged over 20 rounds.</div>
+          <div class="legend" id="mixLegend"></div>
+          <div id="mixRows"></div>
+        </div>
+        <div class="chart">
+          <h3>What the adversary believes, round by round <span class="src model">Model result</span></h3>
+          <div class="cap" id="beliefCap"></div>
+          <div class="legend" id="beliefLegend"></div>
+          <div class="svgwrap" id="beliefWrap"><svg id="beliefSvg" role="img" aria-label="Line chart of the adversary's believed risk over 20 rounds"></svg></div>
+        </div>
+      </div>
+  </div>
+</section>
+
+<section class="part" id="catastrophic">
+  <div class="head"><span class="box" aria-hidden="true">5</span><h2>Only a view across sectors can see a project coming</h2></div>
+  <div class="notional"><b>Notional example, not a threat model.</b> The three components (DNA synthesis, a cell line via a contract research organisation, lab equipment) only illustrate the structure of a project that buys from several sectors. The numbers are placeholders, not estimates of any real pathway.</div>
+  <p class="prose">This is a separate question, scored separately: how likely is a project that needs several components to get all of them? It is never folded into the routine loss, because an enormous, deeply uncertain harm would swamp every other term. The group here is assumed undeterrable, so this is about stopping, not deterring.</p>
+  <figure class="diagram">
+    <div class="scroll">
+    <svg class="dg" viewBox="0 0 760 420" role="img" aria-label="A group buys three components in turn, each from a different sector. Each sector can stop its own purchase. Red flags from each purchase go to a cross-sector aggregator, which acts once flags from two sectors add up. Outcomes: caught, completes, or stopped and may try again.">
+      <defs>
+        <marker id="pr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="mk"/></marker>
+        <marker id="pr2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="mk2"/></marker>
+      </defs>
+      <g class="ch" marker-end="url(#pr)"><path d="M128 200H152"/><path d="M280 200H304"/><path d="M432 200H456"/><path d="M584 200H616"/><path d="M216 228V296"/><path d="M368 228V296"/><path d="M520 228V296"/><path d="M584 320H616"/></g>
+      <g class="nf" marker-end="url(#pr2)"><path d="M216 172V108"/><path d="M368 172V108"/><path d="M520 172V108"/><path d="M584 80H616"/></g>
+      <g class="q"><text x="226" y="146">red flag, if seen</text><text x="226" y="268">if flagged</text></g>
+      <rect class="key" x="152" y="52" width="432" height="56" rx="2"/>
+      <g class="bx"><rect x="24" y="172" width="104" height="56" rx="2"/><rect x="152" y="172" width="128" height="56" rx="2"/><rect x="304" y="172" width="128" height="56" rx="2"/><rect x="456" y="172" width="128" height="56" rx="2"/><rect x="152" y="296" width="432" height="48" rx="2"/><rect x="616" y="292" width="120" height="56" rx="2"/></g>
+      <rect class="caught" x="616" y="52" width="120" height="56" rx="2"/><rect class="harm" x="616" y="172" width="120" height="56" rx="2"/>
+      <g text-anchor="middle">
+        <text class="b" x="368" y="76">Cross-sector aggregator</text><text x="368" y="93">acts once red flags from two sectors add up</text>
+        <text class="b" x="76" y="196">Project</text><text class="q" x="76" y="213">starts</text>
+        <text class="b" x="216" y="196">DNA synthesis</text><text class="q" x="216" y="213">sector 1</text>
+        <text class="b" x="368" y="196">Cell line</text><text class="q" x="368" y="213">via a CRO, sector 2</text>
+        <text class="b" x="520" y="196">Lab equipment</text><text class="q" x="520" y="213">sector 3</text>
+        <text class="b" x="368" y="316">Each sector can stop its own purchase</text><text class="q" x="368" y="333">denied with no substitute (blocked), or monitored and caught</text>
+        <text class="b w" x="676" y="76">Caught</text><text class="w" x="676" y="93">group stopped</text>
+        <text class="b w" x="676" y="196">Completes</text><text class="w" x="676" y="213">all 3 acquired</text>
+        <text class="b" x="676" y="316">Blocked</text><text class="q" x="676" y="333">may try again</text>
+      </g>
+      <g class="q"><text x="24" y="380">Each sector sees only its own purchase, which usually looks harmless. Only the aggregator can add the red flags up.</text>
+      <text x="24" y="400">Notional example of structure, not a threat model.</text></g>
+    </svg>
+    </div>
+  </figure>
+  <div class="drops">
+    <div class="drop"><span class="bar"><b class="big" style="--v:77%">77%</b></span><p><span class="src model">Model result</span> of notional projects complete at best when single firms act alone. Whatever they do, the group mostly buys elsewhere.</p></div>
+    <div class="drop"><span class="bar"><b class="big" style="--v:39%">39%</b></span><p><span class="src model">Model result</span> with sector clearinghouses using deny and refer. Monitoring gains nothing here: each sector sees one harmless-looking purchase.</p></div>
+    <div class="drop"><span class="bar"><b class="big" style="--v:28%">28%</b></span><p><span class="src model">Model result</span> with a cross-sector aggregator and deny and refer. Under monitoring it is 58%, but 42% of projects end with the group caught rather than merely blocked.</p></div>
+  </div>
+  <div class="pair">
+    <p><b>Catching beats blocking when groups persist.</b> A blocked group is still out there. If half of blocked projects try again once, completion in the model under deny and refer rises to 38% at the aggregator level and 52% at the sector level, while monitoring stays at 58%.</p>
+    <p><b>The aggregator is cheap to run, costly to build.</b> If we assume a 5% weak-signal rate among honest buyers active in all three sectors, the model has it raising a false alarm on about 1% of them. The real cost is linking the same buyer across sectors and governing what is shared. No single firm or sector captures its value, so it is a public good.</p>
+  </div>
+  <div id="project"><h3>Try the project layer <span class="src model">Model result</span></h3>
+    <p class="finding" id="findingB"></p>
+    <p class="sub">A determined group needs all three components and is not deterred. The project fails if any component is caught or blocked, or if a cross-sector aggregator links enough red flags across sectors (the <i>flag-threshold</i> is 2) and acts on them.</p>
+    <div class="grid">
+      <div class="controls" id="ctlB"><p><span class="src assumed">Model assumption</span></p></div>
+      <div>
+        <div class="legend"><span><i style="background:var(--harm)"></i>project completes</span><span><i style="background:var(--caught)"></i>caught (incl. by aggregator)</span><span><i style="background:var(--blocked)"></i>blocked, group retries elsewhere or stops</span></div>
+        <div class="multiples" id="multiples"></div>
+      </div>
+    </div>
+  </div>
+
+
+</section>
+
+<section class="part" id="publicity">
+  <div class="head"><span class="box" aria-hidden="true">6</span><h2>Say that screening exists; keep cases and methods quiet</h2></div>
+  <p class="prose">Publicity does three things at once. It deters, by raising the believed chance of being watched. It redirects, by telling buyers where not to go. And it teaches evasion, by showing what gets flagged. The balance shifts with the level.</p>
+  <div class="levels">
+    <div class="level"><div class="lv">Single firm</div><p class="verdict">Mixed</p><p>Some deterrence, but a lot of redirection: buyers go to competitors, who free-ride. Much apparent deterrence is displacement.</p></div>
+    <div class="level"><div class="lv">Sector clearinghouse</div><p class="verdict">Pays best</p><p>The standard cannot be routed around within the sector, so publicity mostly deters. Little is taught if no firm or method is named.</p></div>
+    <div class="level"><div class="lv">Cross-sector aggregator</div><p class="verdict">Keep confidential</p><p>Catastrophic actors are hard to deter, and publicity teaches them to use a different entity in each sector. In the model this raises completion under monitoring from 58% to 75%, and under deny and refer from 28% to 37%.</p></div>
+  </div>
+  <p class="prose">Publicising that a system exists is different from publicising its cases and methods. Existence is cheap to publicise and useful at every level. Financial intelligence units follow this pattern, and so do other mature regimes:</p>
+  <div class="trio">
+    <div><h3>Secret by law</h3><p>A bank may not tell a customer a suspicious activity report was filed. The A. Q. Khan network was interdicted with a covert seizure that protected sources and methods.</p></div>
+    <div><h3>Graded by design</h3><p>The cyber Traffic Light Protocol makes visibility a per-item choice, from named recipients to the public: a working template for "publicise existence, hide method".</p></div>
+    <div><h3>Visible on purpose</h3><p>UK sellers are told publicly to "refuse the sale and report". Everyone knows gun sales are checked. Some argue for open warnings to would-be plotters.</p></div>
+  </div>
+  <div class="prose">
+    <p><b>Publishing a threshold teaches evasion.</b> Pseudoephedrine limits were public, so rings bought just under them across many IDs ("smurfing"). <b>Visible but toothless monitoring teaches that it is empty.</b> With 12 prosecutions from <a href="https://www.gao.gov/products/gao-18-440">about 112,000 gun-check denials</a>, the believed chance of being caught drifts toward its true, very low value. None of these cases measures the deterrent effect of visibility directly; that is the biggest empirical gap.</p>
+  </div>
+</section>
+
+<section class="part" id="lessons">
+  <div class="head"><span class="box" aria-hidden="true">7</span><h2>Shared detection has been built before, slowly, in anti-money laundering</h2></div>
+  <p class="prose">Ten real regimes, from anti-money laundering to gun background checks, back the model's answers. Denial and monitoring do reinforce each other, but only through a shared layer, and each shared layer moves adversaries to the next route it does not cover. The biosecurity side is kept at a high level: these cases inform structure, not threat models. The figures in this section are published ones, not model results.</p>
+<h3>Can denial and monitoring strengthen each other? Yes, through a shared layer</h3>
+  <p class="prose">Each shared layer closes one kind of redirection and opens the next. And a refusal only becomes intelligence if someone downstream can act on it.</p>
+  <div class="scroll">
+  <table class="stack">
+    <thead><tr><th>Case</th><th>What the shared layer closed</th><th>Where adversaries went next</th></tr></thead>
+    <tbody>
+      <tr><td>Pseudoephedrine stop-sale</td><td>Store-hopping by one buyer</td><td>Many buyers each under the limit ("smurfing"); other states; foreign supply</td></tr>
+      <tr><td>Prescription monitoring</td><td>Doctor shopping across providers</td><td>A different good (more days of heroin use)</td></tr>
+      <tr><td>NICS gun checks</td><td>Shop-to-shop retries</td><td>Outside the licensed system</td></tr>
+      <tr><td>Anti-money-laundering de-risking</td><td>Access to the regulated bank</td><td>"Less regulated or unregulated channels"</td></tr>
+      <tr><td>EU explosives precursors</td><td>Over-the-counter purchases</td><td>Online and cross-border sellers</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="trio">
+    <div>
+      <h3>Deny and refer needs a pipeline</h3>
+      <p>Federal gun-check denials in fiscal 2017 (<a href="https://www.gao.gov/products/gao-18-440">GAO-18-440</a>):</p>
+      <p><span class="src real">Published figure</span></p>
+      <div class="funnel" id="funnel"></div>
+      <p class="sub">ATF later began sharing denials with state fusion centres, treating them as intelligence rather than cases.</p>
+    </div>
+    <div>
+      <h3>Approve and monitor already exists</h3>
+      <p>Anti-money-laundering keep-open letters let a bank keep serving a suspect for up to six months while it keeps reporting. The DEA rule lets a chemical sale proceed after a report. In both, the state, not the provider, decides to keep the door open, which lowers the provider's liability fear.</p>
+    </div>
+    <div>
+      <h3>Shared denial alone did not cut harm</h3>
+      <p>Pseudoephedrine tracking states did not see lab incidents fall. Only near-total denial (prescription-only Oregon) cut local harm, and Oregon residents still made over 30,000 logged purchases in other states.</p>
+    </div>
+  </div>
+
+  <h3>How would the field reorient? Anti-money laundering took five steps over about 45 years</h3>
+  <div class="steps">
+    <div><b>1970</b>Reporting: Bank Secrecy Act; suspicious activity reports required from 1992</div>
+    <div><b>1990</b>A central analysis unit: FinCEN</div>
+    <div><b>2001</b>Protected sharing between institutions: USA PATRIOT Act 314(b)</div>
+    <div class="hl"><b>2007</b>Approve and monitor: keep-open guidance</div>
+    <div><b>2015</b>Public–private taskforces: UK JMLIT, over 419 arrests reported</div>
+  </div>
+  <p class="prose">Each stage made the next one safe for firms: approve-and-monitor only became routine once reporting, analysis and protected sharing were in place.</p>
+  <div class="scroll">
+  <table class="stack">
+    <thead><tr><th>Lesson</th><th>Case</th><th>Implication for biosecurity</th></tr></thead>
+    <tbody>
+      <tr><td>Build downstream capacity before scaling referrals</td><td>NICS: 12 prosecutions from ~12,700 referrals</td><td>Agree who receives flags, and what counts as acting on them, before asking providers to refer</td></tr>
+      <tr><td>Fear of liability produces over-denial</td><td>Anti-money-laundering de-risking</td><td>Safe harbour for approve-and-monitor, and guidance that wholesale refusal is not expected</td></tr>
+      <tr><td>Blanket pre-clearance can stall</td><td>Ammonium nitrate rule, proposed 2011, not final</td><td>Prefer risk-based screening to universal registration of buyers</td></tr>
+      <tr><td>Cover new channels from the start</td><td>EU precursors: online sales hard to enforce</td><td>Include intermediaries and platforms, not only primary providers</td></tr>
+      <tr><td>Shared denial alone does not cut harm</td><td>Pseudoephedrine tracking states</td><td>Pair denial with monitoring and a route to interdiction</td></tr>
+      <tr><td>Firms report when someone asks in person</td><td>Project Shield America visits; EU difficulty reaching small sellers</td><td>Fund outreach and training, not only rules</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="prose">One difference cuts the other way. Anti-money laundering was built by statute, with regulators to enforce it. Biosecurity screening today rests largely on voluntary standards, so the early stages would run on trust and incentives rather than mandates. That makes funders' role larger: piloting a clearinghouse, writing shared reporting standards and measuring false-positive costs all came from government in anti-money laundering.</p>
+
+  <details>
+    <summary>Where the analogies break</summary>
+    <ul class="prose">
+      <li><b>Stakes.</b> Every case involves serious but bounded harm. A single biological misuse could be unbounded, which raises the cost of any approve-and-monitor error and may justify more denial than these cases suggest.</li>
+      <li><b>Adversary mix.</b> Most cases are dominated by profit-driven or opportunistic actors. The catastrophic adversary is rarer and more like the Khan network: determined, patient and willing to spread purchases.</li>
+      <li><b>Mandate.</b> Anti-money laundering, DEA, NICS and the EU regime are statutory; biosecurity provider screening is mostly voluntary.</li>
+      <li><b>Thin evidence on deterrence.</b> The structural lessons are strong; effect sizes for the model's publicity parameters are not.</li>
+      <li><b>Signal type.</b> Money and chemicals are fungible quantities, so thresholds work. Biological requests are judged by content and context, closer to export-control red flags than to quantity limits.</li>
+    </ul>
+  </details>
+  <details>
+    <summary>The ten cases in brief</summary>
+    <div class="scroll">
+    <table class="stack">
+      <thead><tr><th>Case</th><th>What the regime does</th><th>What it informs</th></tr></thead>
+      <tbody id="caseRows"></tbody>
+    </table>
+    </div>
+  </details>
+
+</section>
+
+<section class="part appendix" id="model">
+  <div class="head"><span class="box" aria-hidden="true">8</span><h2>For the curious: the model behind the numbers</h2></div>
+  <div class="prose">
+    <p>The model is built for intuition, not prediction. Every value is an illustrative placeholder chosen to show the contrasts, not calibrated to real markets. Every percentage in this section is a model assumption or a model result.</p>
+    <p><b>Why adversarial risk analysis.</b> ARA treats the problem as a decision for one side, the provider, rather than as a game solved for both. The provider maximises expected utility; the adversary's choice enters as a probability, built by modelling how the adversary might reason. This fits better than an equilibrium for three reasons. There is no common knowledge: the provider does not know whether a requester is malicious, how much they value the goal, or what they believe about monitoring. Beliefs are the object of study. And it yields a decision rule for the provider with the uncertainty shown. The cost is that results depend on the distributions put on the adversary; the simulator's sliders are the honest response.</p>
+  </div>
+  <details>
+    <summary>Who is involved</summary>
+    <div class="scroll">
+    <table class="stack">
+      <thead><tr><th>Actor</th><th>What they want</th><th>Options</th><th>What they observe</th></tr></thead>
+      <tbody>
+        <tr><td>Provider (screener)</td><td>Prevent misuse at low cost to real customers</td><td>Deny; deny and refer; approve and monitor; approve without monitoring</td><td>Signals about the requester (red flags, screening score, OSINT checks)</td></tr>
+        <tr><td>Adversary</td><td>Acquire the capability without being caught</td><td>Request from this provider; seek a substitute; abandon; after approval, proceed or stop</td><td>Whether they were denied; never directly whether they are monitored or referred</td></tr>
+        <tr><td>Sector clearinghouse</td><td>Spot shopping around within one sector</td><td>Pool denials and weaker signals from members; refer to law enforcement; alert members</td><td>Reports from member providers in its sector, plus OSINT</td></tr>
+        <tr><td>Cross-sector aggregator</td><td>Spot projects that combine goods from several sectors</td><td>Link the same buyer across sectors; act when red flags add up; refer</td><td>Red flags from sector clearinghouses or providers in every sector, plus OSINT for linking entities</td></tr>
+        <tr><td>Legitimate customers</td><td>Get what they ordered, quickly</td><td>Buy here or go elsewhere</td><td>Delays, refusals, intrusive checks</td></tr>
+        <tr><td>Law enforcement</td><td>Arrests and disrupted plots</td><td>Act on monitoring leads and referrals; build cases</td><td>Whatever providers, clearinghouses and the aggregator share</td></tr>
+        <tr><td>Other providers (substitutes)</td><td>Business</td><td>Their own screening, often weaker or none; may or may not be clearinghouse members</td><td>Clearinghouse alerts, if members</td></tr>
+      </tbody>
+    </table>
+    </div>
+  </details>
+  <details>
+    <summary>The nine mechanisms</summary>
+    <ol class="prose">
+      <li><b>Denial is a signal.</b> A refusal tells the adversary they were flagged. They may give up, or learn which red flags to hide and try again elsewhere (displaced, and harder to catch next time).</li>
+      <li><b>Deterrence by detection runs on perceived monitoring.</b> Monitoring deters only through the adversary's belief that it happens. Publicised prosecutions are what turn monitoring into deterrence.</li>
+      <li><b>Approval is a signal too.</b> An approved adversary may infer they passed screening and grow bolder, or suspect a trap and stop, depending on how much they believe providers monitor rather than deny.</li>
+      <li><b>Substitution limits denial.</b> Denial is only as strong as the next-best supplier's screening.</li>
+      <li><b>Interdiction needs a chain.</b> The provider notices, reports, and enforcement acts in time. Each link has its own probability, and the product can be small.</li>
+      <li><b>Monitoring has risk and cost.</b> Approving means the adversary holds the good. Monitoring also costs money and intrudes on legitimate customers.</li>
+      <li><b>Networks turn denial into information.</b> With a clearinghouse, deny and refer keeps most of monitoring's information value without handing over the good.</li>
+      <li><b>Catastrophic projects are conjunctions.</b> A project fails if any one component is stopped; the warning signs are spread across sectors; no single provider or sector carries much of the risk, so it will under-invest in stopping it.</li>
+      <li><b>Publicity works differently at each level.</b> It deters, redirects and teaches evasion, in proportions that shift by level (<a href="#publicity">section 6</a>).</li>
+    </ol>
+    <p class="prose"><b>OSINT is treated as a modifier, not a mechanism.</b> It sharpens the screening signal (higher <i>malicious-share</i>), raises <i>enforcement</i> including attribution, and is how adversaries learn which providers screen (<i>substitute-chance</i>) and how often people are caught (<i>believed-watch</i>). Adversaries can game it with a clean public footprint.</p>
+  </details>
+  <h3>Setup and timing</h3>
+  <div class="prose">
+    <p>Each round, a cohort of small malicious groups is flagged by the provider. The provider commits in advance to one policy for every flagged request and keeps it for 20 rounds: <b>monitor</b> (approve and watch the order), <b>deny</b> (refuse the order), or <b>deny and refer</b> (refuse, and report to the sector clearinghouse, which alerts member suppliers and refers to police). The policy also sets <i>publicity</i>, from 0 to 1: the share of arrests made public. Legitimate customers make up most flagged requests (95% here), so every policy also has a false-positive cost.</p>
+    <p>Within a round: the provider acts; a group that was approved decides to proceed or stop; a group that was denied decides to seek a substitute or abandon; outcomes happen; groups update their beliefs for the next round.</p>
+  </div>
+
+  <h3>How the adversary decides</h3>
+  <div class="prose">
+    <p>A group values success at 1 and fears a penalty if caught; <i>penalty-ratio</i> is that penalty in units of the value of success. The same taste for risk reads more naturally as a <i>deterrence-threshold</i>: the believed chance of arrest above which the group gives up, equal to 1 / (1 + <i>penalty-ratio</i>). A penalty ratio of 3 means a threshold of 25%.</p>
+  </div>
+  <div class="formula"><b>After approval</b>, proceed if (1 − <i>believed-risk</i>) − <i>penalty-ratio</i> × <i>believed-risk</i> &gt; 0, that is, if <i>believed-risk</i> is below the group's <i>deterrence-threshold</i>.</div>
+  <div class="formula"><b>After denial</b>, a substitute exists with probability <i>substitute-chance</i>. Use it if (1 − <i>believed-sub-risk</i> − <i>believed-refusal</i>) − <i>penalty-ratio</i> × <i>believed-sub-risk</i> − <i>substitute-cost</i> &gt; 0.</div>
+  <div class="prose">
+    <p><b>The ARA step.</b> The provider does not know any group's <i>deterrence-threshold</i>, so it holds a distribution over it. A typical small group that fears prosecution is deterred once it believes its chance of arrest is above 25%, and 80% of groups lie between 11% and 48% (<i>threshold-spread</i> = 0.8; internally a lognormal <i>penalty-ratio</i> with median 3). Each yes/no rule becomes a probability for the provider: the chance a group proceeds is the share of groups whose threshold is above its <i>believed-risk</i>.</p>
+    <p><b>What really happens.</b> A group that proceeds under monitoring is arrested with probability <i>detection</i> × <i>enforcement</i>. A group that substitutes reaches a clearinghouse member with probability <i>coverage</i>. Under deny and refer the member was alerted, so the group is arrested with probability <i>referral-success</i> (0.4) and otherwise refused. Under deny alone the member screens on its own and refuses with probability <i>member-screening</i> (0.6). A group that reaches a non-member succeeds elsewhere (displaced).</p>
+  </div>
+
+  <h3>How beliefs move over repeated play</h3>
+  <div class="prose">
+    <p>Groups learn as a community from what they can see. Beliefs are counts of past outcomes (a Beta or Dirichlet distribution), starting from a prior worth 10 observations: arrest risk after approval 10%, arrest risk at a substitute 5%, refusal at a substitute 20%. Each round adds the expected outcomes of 10 groups, weighted by how visible each kind is. Successes and refusals at a substitute are fully visible. Arrests are visible only in proportion <i>visibility</i> = 0.1 + 0.9 × <i>publicity</i>: publicised ones, plus a 10% leak of the rest.</p>
+    <p>This is what makes secrecy costly. With <i>publicity</i> at 0, a provider can catch a quarter of the groups that proceed while their community's belief drifts down, because they see the successes and almost none of the arrests. Publicity has a price too: publicising cases shows what gets flagged, so <i>detection</i> falls by <i>publicity-cost</i> × <i>publicity</i> (<i>publicity-cost</i> = 0.3).</p>
+  </div>
+
+  <h3>The provider's loss, in misuse incidents</h3>
+  <div class="formula">Loss = 100 × ( <i>succeeded</i> + <i>displaced-harm</i> × <i>displaced</i> − <i>arrest-value</i> × <i>interdicted</i> + <i>denial-equivalents</i> / <i>denials-per-incident</i> )</div>
+  <div class="prose">
+    <p>One successful misuse is 1 incident, reported per 100 malicious groups and averaged over 20 rounds. <i>displaced-harm</i> = 0.8 (a success elsewhere, after delay and with a worse substitute). <i>arrest-value</i> = 0.2 incidents prevented per arrest. There are 19 legitimate customers flagged per malicious group, each weighing 1 if denied, <i>monitor-burden</i> = 0.2 if monitored, and 1 + <i>refer-burden</i> = 1.3 if denied and referred. <i>denials-per-incident</i> = 84 is how many wrongly denied customers weigh as much as one misuse incident: the model's one exchange-rate judgment. It equals <i>misuse-cost</i> / <i>refusal-cost</i>, here $167,000 for a serious assault over $2,000 for a wrongful refusal (<a href="#worth">section 3</a>).</p>
+    <p>Legitimate customers put a floor under each policy: 4.5 incidents per 100 groups for monitoring, 22.6 for denial and 29.4 for deny and refer. For a single DNA firm, denial refuses 59 customers per incident prevented and secret monitoring watches 73. Industry-wide, deny and refer with publicity refuses 19.</p>
+  </div>
+
+  <h3>Four illustrative scenarios</h3>
+  <div class="scroll">
+  <table>
+    <thead><tr><th>Scenario</th><th><i>substitute-chance</i></th><th><i>substitute-cost</i></th><th><i>coverage</i></th><th><i>detection</i></th></tr></thead>
+    <tbody>
+      <tr><td>DNA synthesis, single firm</td><td>0.90</td><td>0.1</td><td>0.1</td><td>0.5</td></tr>
+      <tr><td>DNA synthesis, industry-wide</td><td>0.50</td><td>0.1</td><td>0.8</td><td>0.5</td></tr>
+      <tr><td>Cell lines via CRO, single firm</td><td>0.60</td><td>0.3</td><td>0.1</td><td>0.7</td></tr>
+      <tr><td>Cell lines via CRO, industry-wide</td><td>0.25</td><td>0.3</td><td>0.8</td><td>0.7</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="prose sub" style="font-size:14px">Values are chosen to show the contrasts, not calibrated to real markets. DNA synthesis has many providers worldwide and orders can be split, so substitutes are easy and monitoring after shipment is hard. Cell lines via a CRO involve fewer suppliers and ongoing contact, so substitutes are scarcer and monitoring sees more. Industry-wide means a shared screening standard with a sector clearinghouse. Shared values: <i>enforcement</i> 0.5, <i>referral-success</i> 0.4, <i>member-screening</i> 0.6, 10 groups a round, 20 rounds.</p>
+
+  <h3>What the model results show</h3>
+  <ol class="prose">
+    <li><b>For a single firm, denial mostly displaces.</b> In DNA synthesis, 80% of denied groups go on to succeed elsewhere. Denial saves only the 20% of harm lost to delay, and refuses 19 legitimate customers for each malicious group. Monitoring wins because it at least gives a chance of arrest.</li>
+    <li><b>Industry-wide, denial works and referral adds to it.</b> With substitutes scarce and 80% coverage, deny and refer with publicity deters 88% of DNA groups. Almost all of the remaining loss (29.4 of 30.6 incidents per 100 groups) is the cost to legitimate customers.</li>
+    <li><b>Secret monitoring wears away its own deterrence.</b> Monitoring in secret arrests 25% of DNA groups, but their community's perceived risk drifts from 10% to 4%. Publicising arrests keeps it rising to 17%, which turns 24% of groups away from this provider. That outweighs the 30% loss in detection, although for a single firm some of those groups just buy elsewhere.</li>
+    <li><b>The level contrast is the finding.</b> Monitoring scores about the same at both levels. Denial's value comes almost entirely from the network around the provider. The same firm should act differently depending on whether its competitors screen.</li>
+    <li><b>Once the network exists, screening precision limits further gains.</b> In the industry-wide cases, false positives drive the loss. Better requester checks, including OSINT, would pay off most there.</li>
+  </ol>
+  <div class="prose">
+    <p><b>How robust is this?</b> The exchange rate decides most of it. Refusing wins once one misuse weighs as much as about 35 wrongful denials (DNA synthesis, industry-wide), 46 (cell lines, industry-wide), 225 (cell lines, single firm) or 520 (DNA synthesis, single firm). Fraud-level misuse therefore favours monitoring in all four scenarios, and a misuse as bad as a death favours deny and refer in all four. When the other inputs vary too, the single-firm results are the less certain ones (<a href="#worth">section 3</a>).</p>
+    <p><b>Single-firm publicity is partly redirection.</b> A share of the deterrence publicity adds, <i>publicity-redirect</i>, is specific to this provider: those groups avoid it and buy from a non-member substitute if one exists. Whether publicity still pays for a single firm turns on this one number.</p>
+  </div>
+  <div class="scroll">
+  <table>
+    <thead><tr><th><i>publicity-redirect</i></th><th>DNA synthesis: public vs secret monitoring</th><th>Cell lines via CRO: public vs secret monitoring</th></tr></thead>
+    <tbody>
+      <tr><td>0 (all deterrence is general)</td><td>64.3 vs 73.7</td><td>47.0 vs 61.2</td></tr>
+      <tr><td>0.5 (default)</td><td>71.8 vs 73.7</td><td>55.1 vs 61.2</td></tr>
+      <tr><td>1 (all deterrence is firm-specific)</td><td>79.3 vs 73.7</td><td>63.2 vs 61.2</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="prose">Publicity stops paying for a single firm once about 60% (DNA) or 90% (cell lines) of the groups it deters would just go to a competitor. Industry-wide results barely move, because few substitutes sit outside the network.</p>
+
+  <h3>The project layer</h3>
+  <p class="prose">Each component is bought in turn and flagged with probability <i>flag-chance</i> = 0.3, because project purchases look mostly harmless. If flagged, the provider's policy applies as in the routine model. The project stops at the first component that is blocked or caught. The aggregator sees a red flag whenever a purchase at a reporting provider carries a weak signal (<i>weak-signal</i> = 0.5) or a flag. Once <i>flag-threshold</i> = 2 red flags from different sectors add up, it refers the buyer, leading to interdiction with probability <i>aggregator-success</i> = 0.5. A single sector never sees two of a project's red flags, because each sector sells one component.</p>
+  <details>
+    <summary>Limits of the model</summary>
+    <ul class="prose">
+      <li><b>One policy for all flagged requests.</b> A real provider would tier by risk: deny the highest scores and monitor the middle. A threshold rule is the natural next addition.</li>
+      <li><b>Groups do not adapt their tactics.</b> They learn how risky things are, but do not learn to hide red flags, split orders or build cover.</li>
+      <li><b>Mean-field.</b> Expected counts, so no luck. A few early high-profile arrests could matter more than averages suggest.</li>
+      <li><b>The provider's policy is fixed.</b> It does not respond to the groups' learning.</li>
+      <li><b>Uncalibrated values.</b> Every number is a placeholder chosen to show the contrasts.</li>
+      <li><b>The project layer is simple.</b> Components are bought in a fixed order with independent signals; the aggregator acts only after the last purchase; a blocked group gives up rather than retrying (the retry case is worked by hand above).</li>
+      <li><b>Publicity is modelled only through its main effect at each level.</b> The model does not separate publicising that a system exists from publicising its cases and methods; mechanism 9 covers that in words.</li>
+    </ul>
+  </details>
+  <details>
+    <summary>All parameters</summary>
+    <div class="scroll">
+    <table class="stack">
+      <thead><tr><th>Name</th><th>Meaning</th><th>Kind</th></tr></thead>
+      <tbody id="paramRows"></tbody>
+    </table>
+    </div>
+    <p class="sub" style="font-size:14px">The model also uses working parameters such as <i>referral-success</i>, <i>member-screening</i> and <i>penalty-ratio</i>, defined where they first appear above. With <i>coverage</i> at 0 the model reduces to the single-provider case.</p>
+  </details>
+</section>
+
+<section class="part" id="reading">
+  <div class="head"><h2>Reading and sources</h2></div>
+  <div class="scroll">
+  <table class="stack">
+    <thead><tr><th>Reading</th><th>Why it matters here</th></tr></thead>
+    <tbody>
+      <tr><td>Rios Insua, Rios and Banks, <a href="https://ideas.repec.org/a/bes/jnlasa/v104i486y2009p841-854.html">Adversarial Risk Analysis</a>, JASA 104(486), 2009</td><td>The founding paper: one-sided Bayesian analysis of an intelligent adversary</td></tr>
+      <tr><td>Banks, Rios and Rios Insua, <a href="https://scholars.duke.edu/publication/1350836">Adversarial Risk Analysis</a> (book), CRC Press, 2015</td><td>Worked sequential defend-attack models, the template for the formal model</td></tr>
+      <tr><td>Brown, Carlyle, Salmerón and Wood, <a href="https://faculty.nps.edu/jsalmero/docs/2006_INTERFACES.pdf">Defending Critical Infrastructure</a>, Interfaces 36(6), 2006</td><td>The classic defender-attacker model, useful for contrast with ARA</td></tr>
+      <tr><td>Zhuang, Bier and Alagoz, <a href="https://ideas.repec.org/a/eee/ejores/v203y2010i2p409-418.html">Modeling secrecy and deception in a multiple-period attacker–defender signaling game</a>, EJOR 203(2), 2010</td><td>When a defender should reveal or hide its defenses; directly relevant to publicising monitoring</td></tr>
+      <tr><td>Becker, <a href="https://econpapers.repec.org/RePEc:ucp:jpolec:v:76:y:1968:p:169">Crime and Punishment: An Economic Approach</a>, JPE 76, 1968</td><td>Deterrence as probability of capture times penalty; the root of the proceed-or-stop rule</td></tr>
+      <tr><td>Sherwood-Randall and McQuade, <a href="https://www.belfercenter.org/index%2ephp/bio-deterrence">Deterrence by Resilience</a>, Belfer Center, Aug 2026</td><td>Current policy framing of deterrence by denial, detection and attribution for biological misuse</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <details>
+    <summary>Sources for the case studies</summary>
+    <ul class="prose" id="srcList"></ul>
+  </details>
+</section>
+
+<footer>
+  <p>A working draft. All model values are illustrative and uncalibrated, chosen to show contrasts rather than to estimate real markets. The multi-component project is a notional example of structure, not a threat model. The simulator runs the same logic as the Python model (a one-sided Bayesian adversarial risk analysis, mean-field, with Beta/Dirichlet belief updating). Loss is counted in misuse incidents (one successful misuse = 1) and false positives in honest customers.</p>
+</footer>
+</main>
+<script src="model.js"></script>
+<script>
+{
+  const DM = window.DM;
+  // ---------- hero small multiples, computed live ----------
+  const HPOL = [
+    ['Monitor, quietly', 'M', 0], ['Monitor, publicly', 'M', 1], ['Deny', 'D', 0],
+    ['Deny and refer, quietly', 'DR', 0], ['Deny and refer, publicly', 'DR', 1],
+  ];
+  const HEAD = {'dna-single': ['Acting alone', 'Monitor', 'canary'], 'dna-industry': ['With an industry-wide standard', 'Deny and refer', 'pink']};
+  const panels = ['dna-single', 'dna-industry'].map(k => { const sc = DM.SCENARIOS[k];
+    const P = Object.assign({}, DM.DEFAULTS); for (const x in sc) if (x !== 'name') P[x] = sc[x];
+    return { name: HEAD[k][0], vd: HEAD[k][1], paper: HEAD[k][2], P, res: HPOL.map(([l, pol, p]) => ({ l, r: DM.run(pol, p, P) })) };
+  });
+  const hmax = Math.max(...panels.flatMap(p => p.res.map(x => x.r.avg.fpIncidents + Math.max(0, x.r.avg.harmNet))));
+  document.getElementById('heroSm').innerHTML = panels.map(p => {
+    const best = p.res.reduce((a, b) => b.r.avg.loss < a.r.avg.loss ? b : a);
+    const f = (l, v) => `<div class="field"><span>${l}</span><b>${(100 * v).toFixed(0)}%</b></div>`;
+    return `<div class="sheet ${p.paper}"><h2>${p.name}</h2><span class="src assumed">Model assumption</span>${f('Refused buyers who can find a substitute', p.P.substituteChance)}${f('Other suppliers sharing reports', p.P.coverage)}<p class="stamp">${p.vd}</p><span class="src model">Model result</span>` + p.res.map(x => {
+      const a = x.r.avg;
+      return `<div class="row${x === best ? ' best' : ''}"><div class="lab">${x.l}</div><div class="track"><span style="width:${100 * a.fpIncidents / hmax}%;background:var(--honest)"></span><span style="width:${100 * Math.max(0, a.harmNet) / hmax}%;background:var(--harm)"></span></div><div class="val">${a.loss.toFixed(0)}</div></div>`;
+    }).join('') + `</div>`;
+  }).join('');
+
+  // ---------- parameter table ----------
+  const PARAMS = [
+    ['malicious-share', 'Share of flagged requesters who are malicious', "Provider's prior"],
+    ['substitute-chance', 'Probability the adversary finds a substitute after denial', 'Environment'],
+    ['substitute-cost', 'Extra cost or delay of the substitute, to the adversary', 'Environment'],
+    ['coverage', "Share of the market's providers that report to a clearinghouse", 'Network'],
+    ['detection', 'Probability monitoring detects misuse in time', 'Provider capability'],
+    ['enforcement', 'Probability enforcement acts on a detection or referral', 'Enforcement capability'],
+    ['believed-watch', "Adversary's belief that an approved order is monitored", 'Adversary belief'],
+    ['gain', 'Value of success to the adversary', 'Adversary preference'],
+    ['penalty', 'Penalty to the adversary if caught', 'Legal system'],
+    ['deterrence-threshold', 'Believed chance of arrest above which a group gives up: 1 / (1 + penalty / gain)', 'Adversary preference'],
+    ['displaced-harm', 'A misuse done elsewhere, as a share of one incident', "Provider's loss"],
+    ['denials-per-incident', 'Wrongly denied legitimate customers that weigh as much as one misuse incident (monitoring or referring a customer counts as a share of a denial). Equal to misuse-cost / refusal-cost', "Provider's loss"],
+    ['misuse-cost', 'What one misuse costs society, in dollars', "Provider's loss"],
+    ['refusal-cost', 'What one wrongful refusal costs, in dollars', "Provider's loss"],
+    ['arrest-value', 'Incidents prevented by one interdiction (arrest, intelligence)', "Provider's gain"],
+    ['publicity', 'Share of cases made public', 'Policy lever'],
+    ['publicity-redirect', 'Share of publicity\'s deterrence that is specific to one provider, so deterred groups switch to a competitor', 'Firm level'],
+    ['compartmentalisation', 'At full publicity, share of cross-sector linking lost because groups use a different entity in each sector', 'Aggregator level'],
+    ['components', 'Number of components a catastrophic project needs', 'Project'],
+    ['weak-signal', 'Chance a project purchase carries a weak signal', 'Project'],
+    ['flag-threshold', 'Red flags across sectors before the aggregator acts', 'Aggregator design'],
+    ['aggregator-success', 'Chance an aggregator referral leads to interdiction', 'Aggregator capability'],
+  ];
+  document.getElementById('paramRows').innerHTML = PARAMS.map(([n, m, k]) => `<tr><td><i>${n}</i></td><td>${m}</td><td>${k}</td></tr>`).join('');
+
+  // ---------- cases ----------
+  const CASES = [
+    ['Anti-money laundering: SARs and FinCEN', 'Banks file suspicious activity reports and may not tell the customer; banks share suspicions under 314(b); law enforcement can ask a bank to keep an account open while it keeps reporting', 'Redirection (de-risking), deny vs. monitor, the aggregator, covert monitoring by design'],
+    ['Listed chemicals and the DEA', 'Suppliers report suspicious transactions in advance; a flagged sale is not barred', 'The referral pipeline; whether the state, not the seller, should let a sale proceed under watch'],
+    ['Pseudoephedrine sales limits', 'Electronic stop-sale systems block over-limit purchases across stores; traffickers recruited many buyers ("smurfing")', 'Redirection at every level; compartmentalisation across people; why shared denial alone did not cut harm'],
+    ['EU explosives precursors', 'Sellers must "refuse the sale and report"; online marketplaces must report too', 'Deny and refer in practice; redirection to online and cross-border sellers'],
+    ['Dual-use exports and the A. Q. Khan network', 'Firms must inquire once red flags appear; the network spread procurement across suppliers and was exposed covertly', 'Compartmentalisation; keeping the method hidden; outreach as the bridge from firm to investigator'],
+    ['Prescription drug monitoring programmes', 'Prescribers see a patient\'s prescriptions from every provider; doctor shopping fell, heroin use rose', 'An aggregator closes redirection between providers but not substitution to a different good'],
+    ['Firearm background checks (NICS)', 'Every dealer queries one federal system; 112,090 denials, ~12,700 referrals, 12 prosecutions in fiscal 2017', 'Deny and refer fails without downstream capacity; denials as intelligence'],
+    ['Cyber threat sharing (ISACs, Traffic Light Protocol)', 'Industry bodies pool threat signals, each labelled by how far it may travel', 'How to institutionalise "publicise that monitoring exists, keep the method quiet"'],
+    ['Counter-terrorism stings and open warnings', '15 of 21 disrupted US plots since 2010 involved undercover operatives; some argue open warnings may deter more cheaply', 'The visibility lever applied to one person rather than a market'],
+    ['Ammonium nitrate', 'A 2011 proposed rule would have required every buyer to hold a vetted registration; not final as of 2019', 'The false-positive and compliance cost of blanket denial'],
+  ];
+  document.getElementById('caseRows').innerHTML = CASES.map(c => `<tr><td>${c[0]}</td><td>${c[1]}</td><td>${c[2]}</td></tr>`).join('');
+
+  // ---------- funnel ----------
+  const FUN = [['Denials', 112090], ['Referred to ATF', 12700], ['Prosecuted', 12]];
+  document.getElementById('funnel').innerHTML = FUN.map(([l, v]) =>
+    `<div class="row"><div class="lab">${l}</div><div class="track"><span style="width:${Math.max(0.6, 100 * v / FUN[0][1])}%;background:var(--caught)"></span></div><div class="val">${v.toLocaleString('en-US')}</div></div>`).join('');
+
+  // ---------- sources ----------
+  const SRC = [
+    ['McCollister, French and Fang 2010, the cost of crime to society', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC2835847'],
+    ['Council on Strategic Risks, follow-up screening for flagged orders', 'https://councilonstrategicrisks.org/2024/05/07/supporting-follow-up-screening-for-flagged-nucleic-acid-synthesis-orders/'],
+    ['Sift, survey on wrongly declined purchases', 'https://sift.com/blog/customer-insult-survey/'],
+    ['Twist Bioscience, fiscal 2025 results', 'https://www.sec.gov/Archives/edgar/data/1581280/000158128025000020/twst-20250930xex991.htm'],
+    ['Bureau of Labor Statistics, medical scientists', 'https://www.bls.gov/ooh/life-physical-and-social-science/medical-scientists.htm'],
+    ['31 U.S.C. 5318, SAR confidentiality', 'https://www.law.cornell.edu/uscode/text/31/5318'],
+    ['FinCEN, 314(b) infographic', 'https://fincen.gov/sites/default/files/shared/314bInfographic.pdf'],
+    ['FinCEN, requests to maintain accounts', 'https://www.fincen.gov/resources/statutes-regulations/guidance/requests-law-enforcement-financial-institutions-maintain'],
+    ['FinCEN, BSA timeline', 'https://www.fincen.gov/resources/statutes-and-regulations/bank-secrecy-act/bsa-timeline/'],
+    ['Council of Europe MONEYVAL, de-risking', 'https://www.coe.int/en/web/moneyval/implementation/de-risking'],
+    ['National Crime Agency, ten years of JMLIT', 'https://nationalcrimeagency.gov.uk/news/10-year-anniversary-of-the-uks-public-private-partnerships'],
+    ['21 CFR 1310.05, DEA listed-chemical reports', 'https://www.law.cornell.edu/cfr/text/21/1310.05'],
+    ['GAO-13-204, state approaches to methamphetamine precursors', 'https://gao.gov/assets/gao-13-204.pdf'],
+    ['European Commission, explosives precursors implementation', 'https://home-affairs.ec.europa.eu/policies/internal-security/counter-terrorism-and-radicalisation/protection/implementation-explosives-precursors-legislation_en'],
+    ['European Parliament, summary of the Commission report on Regulation 98/2013', 'https://oeil.europarl.europa.eu/oeil/en/document-summary?id=1479941'],
+    ['GOV.UK, supplying explosives precursors and poisons', 'https://www.gov.uk/government/publications/supplying-explosives-precursors/supplying-explosives-precursors-and-poison'],
+    ['BIS, know-your-customer guidance', 'https://www.bis.gov/articles/know-your-customer-guidance'],
+    ['DHS, Project Shield America', 'https://www.dhs.gov/hsi/project-shield-america'],
+    ['RUSI, A. Q. Khan redux', 'https://www.rusi.org/explore-our-research/publications/commentary/aq-khan-redux-ongoing-risk-nuclear-proliferation-networks'],
+    ['Ali et al. 2017, PDMPs and heroin use', 'https://www.rti.org/publication/prescription-drug-monitoring-programs-nonmedical-use-prescription-drugs-and-heroin-use-evidence'],
+    ['GAO-18-440, firearm purchase denials', 'https://www.gao.gov/products/gao-18-440'],
+    ['CERT-EU, Traffic Light Protocol 2.0 primer', 'https://www.cert.europa.eu/blog/tlp-version-2-primer'],
+    ['Mueller and Stewart, Can terrorists be scared straight?', 'https://www.brookings.edu/articles/can-terrorists-be-scared-straight/'],
+    ['CISA, Ammonium Nitrate Security Program', 'https://cisa.gov/ammonium-nitrate-security-program'],
+  ];
+  document.getElementById('srcList').innerHTML = SRC.map(([t, u]) => `<li><a href="${u}">${t}</a></li>`).join('');
+}
+</script>
+<script>
+{
+  const DM = window.DM;
+  const pct = x => (100 * x).toFixed(0) + '%';
+  const fmt1 = x => x.toFixed(1);
+  const round2 = x => +x.toPrecision(2); // two significant figures
+  const fmt0 = x => isFinite(x) ? x.toFixed(0) : 'n/a';
+
+  const css = name => `var(${name})`; // SVG resolves these, so charts follow the theme
+
+  // ---------- routine state ----------
+  const P = Object.assign({}, DM.DEFAULTS, DM.SCENARIOS['dna-single']);
+  delete P.name;
+  let scenario = 'dna-single';
+  let publicityLevel = 1;
+
+  const ctlDefs = {
+    ctlMarket: [
+      ['substituteChance', 'substitute-chance', 0, 1, 0.05, 'Chance a refused group finds another supplier'],
+      ['substituteCost', 'substitute-cost', 0, 0.5, 0.05, 'Extra cost of going elsewhere (share of the prize)'],
+      ['coverage', 'coverage', 0, 1, 0.05, 'Share of other suppliers that screen and share signals'],
+      ['detection', 'detection', 0, 1, 0.05, 'Chance monitoring spots a malicious use'],
+      ['enforcement', 'enforcement', 0, 1, 0.05, 'Chance a detected group is actually stopped'],
+      ['referralSuccess', 'referral-success', 0, 1, 0.05, 'Chance a referral leads to interdiction'],
+    ],
+    ctlAdv: [
+      ['deterrenceThreshold', 'deterrence-threshold', 0.05, 0.6, 0.01, 'Believed chance of arrest that deters a typical group', 'pct'],
+      ['thresholdSpread', 'threshold-spread', 0.1, 1.5, 0.05, 'How much groups differ', 'spread'],
+    ],
+    ctlStakes: [
+      ['denialsPerIncident', 'denials-per-incident', 0, 4, 0.01, 'Wrongly denied honest customers that weigh as much as one misuse incident: about 4 for a fraud, 84 for a serious assault, 7,000 for a death', 'log'],
+      ['monitorBurden', 'monitor-burden', 0, 1, 0.05, 'Burden of monitoring an honest customer, as a share of a wrongful denial'],
+      ['arrestValue', 'arrest-value', 0, 1, 0.05, 'Incidents prevented by one arrest (intelligence, incapacitation)'],
+      ['displacedHarm', 'displaced-harm', 0, 1, 0.05, 'A misuse done elsewhere, as a share of one here (delay, worse quality)'],
+      ['maliciousShare', 'malicious-share', 0.01, 0.3, 0.01, 'Share of flagged requesters who are malicious'],
+    ],
+    ctlPub: [
+      ['_publicity', 'publicity', 0, 1, 0.05, 'How loudly the "public" policies announce the policy and its arrests'],
+      ['publicityRedirect', 'publicity-redirect', 0, 1, 0.05, 'Share of extra-deterred groups that just shop elsewhere'],
+    ],
+  };
+  const inputs = {};
+  function spreadHint() {
+    const [lo, hi] = DM.thresholdRange(P);
+    return `How much groups differ: 80% are deterred somewhere between ${pct(lo)} and ${pct(hi)}`;
+  }
+  function makeSlider(host, key, label, min, max, step, hint, getV, setV, onChange, fmt) {
+    const id = 'r_' + key;
+    const div = document.createElement('div'); div.className = 'ctl';
+    div.innerHTML = `<label for="${id}"><span><i>${label}</i></span><b id="${id}_v"></b></label>
+      <input type="range" id="${id}" min="${min}" max="${max}" step="${step}">
+      <div class="hint">${hint}</div>`;
+    host.appendChild(div);
+    const inp = div.querySelector('input'), out = div.querySelector('b');
+    const hintEl = div.querySelector('.hint');
+    const show = v => {
+      out.textContent = fmt === 'log' ? round2(Math.pow(10, +v)).toLocaleString('en-US') : fmt === 'pct' ? pct(+v) : (max > 5 ? (+v).toFixed(0) : (+v).toFixed(2));
+      if (fmt === 'spread') hintEl.textContent = spreadHint();
+    };
+    inp.value = getV(); show(getV());
+    inp.addEventListener('input', () => { setV(+inp.value); show(inp.value); onChange(); });
+    return { inp, sync: () => { inp.value = getV(); show(getV()); } };
+  }
+  for (const [host, defs] of Object.entries(ctlDefs)) {
+    const el = document.getElementById(host);
+    for (const [key, label, min, max, step, hint, fmt] of defs) {
+      const isPub = key === '_publicity';
+      inputs[key] = makeSlider(el, key, label, min, max, step, hint,
+        () => isPub ? publicityLevel : fmt === 'log' ? Math.log10(P[key]) : P[key],
+        v => { if (isPub) publicityLevel = v; else { P[key] = fmt === 'log' ? round2(Math.pow(10, v)) : v; if (fmt !== 'log') markCustom(); } },
+        () => { inputs.thresholdSpread.sync(); renderA(); }, fmt);
+    }
+  }
+  const presetsEl = document.getElementById('presets');
+  const presetBtns = {};
+  for (const [key, sc] of Object.entries(DM.SCENARIOS)) {
+    const b = document.createElement('button');
+    b.textContent = sc.name; b.setAttribute('aria-pressed', key === scenario);
+    b.addEventListener('click', () => {
+      Object.assign(P, DM.DEFAULTS, { denialsPerIncident: P.denialsPerIncident }); // keep the reader's trade-off
+      for (const k in sc) if (k !== 'name') P[k] = sc[k];
+      scenario = key;
+      for (const k in inputs) inputs[k].sync();
+      for (const k in presetBtns) presetBtns[k].setAttribute('aria-pressed', k === key);
+      renderA();
+    });
+    presetsEl.appendChild(b); presetBtns[key] = b;
+  }
+  document.addEventListener('tradeoff', e => { // section 3 sets the starting trade-off
+    P.denialsPerIncident = Math.min(10000, Math.max(1, e.detail));
+    inputs.denialsPerIncident.sync(); renderA();
+  });
+  function markCustom() {
+    scenario = null;
+    for (const k in presetBtns) presetBtns[k].setAttribute('aria-pressed', false);
+  }
+
+  const POLS = () => [
+    { key: 'Ms', label: 'Monitor, quietly', policy: 'M', p: 0 },
+    { key: 'Mp', label: 'Monitor, publicly', policy: 'M', p: publicityLevel },
+    { key: 'D', label: 'Deny', policy: 'D', p: 0 },
+    { key: 'DRs', label: 'Deny and refer, quietly', policy: 'DR', p: 0 },
+    { key: 'DRp', label: 'Deny and refer, publicly', policy: 'DR', p: publicityLevel },
+  ];
+  const MIX = [
+    ['deterred', 'deterred', '--deterred'],
+    ['displaced', 'went elsewhere (displaced)', '--elsewhere'],
+    ['interdicted', 'interdicted', '--caught'],
+    ['blocked', 'blocked by another screener', '--blocked'],
+    ['succeeded', 'succeeded here', '--harm'],
+  ];
+  document.getElementById('mixLegend').innerHTML =
+    MIX.map(([, l, c]) => `<span><i style="background:var(${c})"></i>${l}</span>`).join('');
+
+  let lastResults = null;
+  function renderA() {
+    const pols = POLS();
+    const res = pols.map(po => Object.assign({}, po, DM.run(po.policy, po.p, P)));
+    lastResults = res;
+    const best = res.reduce((a, b) => (b.avg.loss < a.avg.loss ? b : a));
+    const maxLoss = Math.max(...res.map(r => Math.max(r.avg.fpIncidents + Math.max(0, r.avg.harmNet), 0.001)));
+    document.getElementById('lossCap').textContent =
+      `Lower is better. One successful misuse counts as 1 incident; one done elsewhere counts ${P.displacedHarm.toFixed(2)}; an arrest takes off ${P.arrestValue.toFixed(2)}. Honest customers are converted at ${P.denialsPerIncident.toLocaleString('en-US')} wrongful denials per incident (monitoring one counts ${P.monitorBurden.toFixed(2)} of a denial). Averaged over 20 rounds.`;
+    document.getElementById('lossRows').innerHTML = res.map(r => {
+      const fpW = 100 * r.avg.fpIncidents / maxLoss, hW = 100 * Math.max(0, r.avg.harmNet) / maxLoss;
+      return `<div class="row${r === best ? ' best' : ''}"><div class="lab">${r.label}</div>
+        <div class="track" title="honest customers ${fmt1(r.avg.fpIncidents)} incidents, misuse net of arrests ${fmt1(r.avg.harmNet)} incidents">
+          <span style="width:${fpW}%;background:var(--honest)"></span><span style="width:${hW}%;background:var(--harm)"></span></div>
+        <div class="val">${fmt1(r.avg.loss)}</div></div>`;
+    }).join('');
+    document.getElementById('mixRows').innerHTML = res.map(r => {
+      const segs = MIX.map(([k, l, c]) => `<span title="${l} ${pct(r.avg[k])}" style="width:${100 * Math.max(0, r.avg[k])}%;background:var(${c})"></span>`).join('');
+      return `<div class="row"><div class="lab">${r.label}</div><div class="track">${segs}</div><div class="val">${pct(r.avg.succeeded + r.avg.displaced)}</div></div>`;
+    }).join('') + `<div class="cap" style="margin-top:4px">Number on the right: share whose misuse still happens in the model, here or elsewhere.</div>`;
+
+    // honest customers per incident prevented
+    const honest = (1 - P.maliciousShare) / P.maliciousShare;
+    document.getElementById('custCap').textContent =
+      `For every malicious group, about ${honest.toFixed(0)} honest customers are flagged too (malicious-share ${pct(P.maliciousShare)}). An incident prevented is one fewer than if every flagged group got what it wanted. Fewer is better.`;
+    const custOf = r => r.policy === 'M' ? r.avg.monitoredPerPrevented : r.avg.deniedPerPrevented;
+    const custMax = Math.max(1, ...res.map(custOf).filter(isFinite));
+    document.getElementById('custRows').innerHTML = res.map(r => {
+      const v = custOf(r), what = r.policy === 'M' ? 'monitored' : r.policy === 'DR' ? 'denied and referred' : 'denied';
+      const w = isFinite(v) ? 100 * v / custMax : 100;
+      return `<div class="row"><div class="lab">${r.label}</div>
+        <div class="track" title="${fmt0(v)} honest customers ${what} per incident prevented"><span style="width:${w}%;background:var(--honest)"></span></div>
+        <div class="val">${fmt0(v)}</div></div>`;
+    }).join('') + `<div class="cap" style="margin-top:4px">Monitor rows count customers monitored; deny rows count customers denied (and referred).</div>`;
+
+    // findings
+    const byKey = Object.fromEntries(res.map(r => [r.key, r]));
+    const runner = res.filter(r => r !== best).reduce((a, b) => (b.avg.loss < a.avg.loss ? b : a));
+    const sname = scenario ? DM.SCENARIOS[scenario].name : 'Custom settings';
+    document.getElementById('findingA').innerHTML =
+      `${sname}: the best policy in the model is <em>${best.label.toLowerCase()}</em>, at ${fmt1(best.avg.loss)} incidents per 100 groups (counting honest customers) against ${fmt1(runner.avg.loss)} for ${runner.label.toLowerCase()}.`;
+    const monBest = Math.min(byKey.Ms.avg.loss, byKey.Mp.avg.loss), denBest = Math.min(byKey.D.avg.loss, byKey.DRs.avg.loss, byKey.DRp.avg.loss);
+    const pubHelpsM = byKey.Mp.avg.loss < byKey.Ms.avg.loss;
+    document.getElementById('findingA2').textContent =
+      (monBest < denBest
+        ? `Monitoring wins: a refused group would mostly find another supplier (substitute-chance ${P.substituteChance.toFixed(2)}, coverage ${P.coverage.toFixed(2)}), so denial mostly moves the harm while turning away honest customers: ${fmt0(byKey.D.avg.deniedPerPrevented)} denied per incident prevented.`
+        : `Refusing wins: other suppliers screen too (coverage ${P.coverage.toFixed(2)}), so a refused group has fewer places to go.`) +
+      ` Publicising monitoring ${pubHelpsM ? 'helps' : 'hurts'} here (${fmt1(byKey.Mp.avg.loss)} vs ${fmt1(byKey.Ms.avg.loss)}): it deters more groups but ${Math.round(100 * P.publicityRedirect)}% of the extra deterred shop elsewhere, and announced monitoring is easier to evade.`;
+
+    drawBeliefs(res);
+  }
+
+  // ---------- belief chart ----------
+  const BELIEF = [
+    { key: 'Ms', label: 'believed-watch, quiet monitoring', color: '--muted', dash: '' },
+    { key: 'Mp', label: 'believed-watch, public monitoring', color: '--caught', dash: '' },
+    { key: 'DRp', label: 'believed risk at other suppliers, public deny and refer', color: '--harm', dash: '5 4' },
+  ];
+  document.getElementById('beliefLegend').innerHTML =
+    BELIEF.map(b => `<span><i style="background:var(${b.color})"></i>${b.label}</span>`).join('') +
+    `<span><i style="background:transparent;border-top:2px dotted var(--ink);height:0;border-radius:0"></i>true chance of being stopped under quiet monitoring</span>` +
+    `<span><i style="background:transparent;border-top:2px dashed var(--elsewhere);height:0;border-radius:0"></i>deterrence-threshold of a typical group</span>`;
+  const svg = document.getElementById('beliefSvg'), wrap = document.getElementById('beliefWrap');
+  function drawBeliefs(res) {
+    res = res || lastResults; if (!res) return;
+    const W = wrap.clientWidth, H = wrap.clientHeight;
+    if (!W) return;
+    svg.setAttribute('width', W); svg.setAttribute('height', H); svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    const m = { l: 42, r: 12, t: 10, b: 26 };
+    const byKey = Object.fromEntries(res.map(r => [r.key, r]));
+    const truth = P.detection * P.enforcement;
+    const thr = P.deterrenceThreshold;
+    const top = Math.min(1, Math.max(0.2, truth * 1.15, thr * 1.15, ...BELIEF.map(b => 1.15 * Math.max(...byKey[b.key].rounds.map(r => r.belief)))));
+    const step = [0.05, 0.1, 0.2, 0.25].find(q => top / q <= 6) || 0.25, ticks = Math.ceil(top / step - 1e-9), ymax = ticks * step;
+    const x = t => m.l + (W - m.l - m.r) * (t - 1) / (P.nRounds - 1);
+    const y = v => m.t + (H - m.t - m.b) * (1 - v / ymax);
+    const ink = css('--ink'), rule = css('--rule');
+    let s = '';
+    for (let i = 0; i <= ticks; i++) {
+      const v = ymax * i / ticks;
+      s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}" stroke="${rule}"/>`;
+      s += `<text x="${m.l - 6}" y="${y(v) + 4}" text-anchor="end">${pct(v)}</text>`;
+    }
+    for (const t of [1, 5, 10, 15, 20]) s += `<text x="${x(t)}" y="${H - 8}" text-anchor="${t === 20 ? 'end' : t === 1 ? 'start' : 'middle'}">${t === 1 ? 'round 1' : t}</text>`;
+    s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(truth)}" y2="${y(truth)}" stroke="${ink}" stroke-width="1.5" stroke-dasharray="2 3"/>`;
+    s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(thr)}" y2="${y(thr)}" stroke="${css('--elsewhere')}" stroke-width="1.5" stroke-dasharray="6 4"/>`;
+    for (const b of BELIEF) {
+      const pts = byKey[b.key].rounds.map(r => `${x(r.t).toFixed(1)},${y(r.belief).toFixed(1)}`).join(' ');
+      s += `<polyline fill="none" stroke="${css(b.color)}" stroke-width="2.5" ${b.dash ? `stroke-dasharray="${b.dash}"` : ''} points="${pts}"/>`;
+      const last = byKey[b.key].rounds[P.nRounds - 1];
+      s += `<circle cx="${x(last.t)}" cy="${y(last.belief)}" r="3.5" fill="${css(b.color)}"/>`;
+    }
+    svg.innerHTML = s;
+    document.getElementById('beliefCap').textContent =
+      `In the model, groups start out thinking there is a 10% chance of being caught. Quiet monitoring stays mostly invisible, so belief creeps toward the true ${pct(truth)} slowly; public monitoring shows arrests, so belief rises faster, which is what deters. A typical group gives up once its believed risk passes ${pct(thr)} (the amber line).`;
+  }
+  new ResizeObserver(() => drawBeliefs()).observe(wrap);
+
+  // ---------- project layer ----------
+  const PP = Object.assign({}, DM.PROJECT_DEFAULTS);
+  const projDefs = [
+    ['flagChance', 'flag-chance', 0, 1, 0.05, 'Chance a component order raises a clear red flag'],
+    ['weakSignal', 'weak-signal', 0, 1, 0.05, 'Chance of a weak signal worth passing on, even without a clear flag'],
+    ['sectorCoverage', 'sector-coverage', 0, 1, 0.05, 'Share of each sector inside its clearinghouse'],
+    ['aggregatorSuccess', 'aggregator-success', 0, 1, 0.05, 'Chance the aggregator acts in time once signals link'],
+    ['publicity', 'aggregator-publicity', 0, 1, 0.05, 'How much the aggregator reveals about its methods'],
+    ['compartmentalisation', 'compartmentalisation', 0, 1, 0.05, 'How far full publicity lets groups split their purchases to avoid links'],
+  ];
+  const ctlB = document.getElementById('ctlB');
+  for (const [key, label, min, max, step, hint] of projDefs) {
+    makeSlider(ctlB, 'pp_' + key, label, min, max, step, hint, () => PP[key], v => { PP[key] = v; }, renderB);
+  }
+  const PPOL = [['M', 'Monitor'], ['D', 'Deny'], ['DR', 'Deny + refer']];
+  function renderB() {
+    const out = DM.LEVELS.map(lv => ({ lv, res: PPOL.map(([k, l]) => ({ k, l, r: DM.projectRun(k, lv, PP) })) }));
+    document.getElementById('multiples').innerHTML = out.map(({ lv, res }) => {
+      const rows = res.map(({ l, r }) => {
+        const seg = (v, c) => `<span style="width:${100 * v}%;background:var(${c})"></span>`;
+        return `<div class="row"><div class="lab">${l}</div><div class="track" title="completes ${pct(r.complete)}, caught ${pct(r.caught)}, blocked ${pct(r.blocked)}">${seg(r.complete, '--harm')}${seg(r.caught, '--caught')}${seg(r.blocked, '--blocked')}</div><div class="val">${pct(r.complete)}</div></div>`;
+      }).join('');
+      const note = lv.key === 'firm' ? 'Each firm sees one order. Few signals, no links.'
+        : lv.key === 'sector' ? 'Clearinghouses see across firms, but each only within its own sector.'
+        : 'An aggregator can link weak signals across sectors, like a financial intelligence unit.';
+      return `<div class="mult"><h3>${lv.name}</h3>${rows}<div class="note">${note} Number: chance the project completes in the model.</div></div>`;
+    }).join('');
+    const best = (i) => Math.min(...out[i].res.map(x => x.r.complete));
+    const firm = best(0), sect = best(1), cross = best(2);
+    const mCross = out[2].res[0].r.complete, mSect = out[1].res[0].r.complete;
+    document.getElementById('findingB').innerHTML =
+      `In the model's best case, the chance a notional project completes falls from <em>${pct(firm)}</em> with single firms to ${pct(sect)} with sector clearinghouses and <em>${pct(cross)}</em> with a cross-sector aggregator.` +
+      (mCross < mSect - 0.005 ? ` The aggregator is the only level where monitoring alone helps (${pct(mSect)} to ${pct(mCross)}).` : '') +
+      (PP.publicity > 0 ? ` Publicising its methods costs some of that: groups split purchases to avoid being linked.` : '');
+  }
+
+  renderA();
+  renderB();
+}
+</script>
+<script>
+{ // section 3: the trade-off
+  const DM = window.DM, $ = id => document.getElementById(id);
+  const round2 = x => +x.toPrecision(2);
+  const num = x => round2(x).toLocaleString('en-US');
+  const usd = x => x >= 1e6 ? '$' + num(x / 1e6) + ' million' : '$' + (+x.toPrecision(3)).toLocaleString('en-US');
+  const FAM = { M: ['Monitor', 'canary'], D: ['Deny', 'white'], DR: ['Deny and refer', 'pink'] };
+  const EX = [['dna-single', 'DNA synthesis, one firm'], ['cro-single', 'Cell lines, one firm'], ['cro-industry', 'Cell lines, industry-wide'], ['dna-industry', 'DNA synthesis, industry-wide']]
+    .map(([key, name]) => { const P = Object.assign({}, DM.DEFAULTS, DM.SCENARIOS[key]); delete P.name; return { key, name, tips: DM.tippingPoints(P), caught: P.detection * P.enforcement }; });
+  const bestAt = (ex, x) => ex.tips.reduce((b, t) => (t.from <= Math.max(1, x) ? t : b)).policy;
+  const LEVELS = [['One firm alone', ['dna-single', 'cro-single']], ['Industry-wide', ['dna-industry', 'cro-industry']]];
+  const verdict = (keys, x) => { // one policy if both examples agree
+    const v = [...new Set(EX.filter(e => keys.includes(e.key)).map(e => bestAt(e, x)))];
+    return v.length === 1 ? FAM[v[0]] : v.includes('M') ? ['Depends on the good', 'white'] : ['Refuse', 'white'];
+  };
+  const PRE = [['fraud', 'Like a fraud'], ['assault', 'Like a serious assault'], ['death', 'Like a death']];
+  const R = DM.REFUSAL_COST;
+  let misuse = DM.MISUSE_COST.assault, refusal = R.mid;
+  const settled = cost => EX.every(e => new Set([cost / R.high, cost / R.mid, cost / R.low].map(x => bestAt(e, x))).size === 1);
+
+  // cards
+  const cards = PRE.map(([key, name]) => {
+    const b = document.createElement('button'); b.type = 'button';
+    b.addEventListener('click', () => { misuse = DM.MISUSE_COST[key]; sMis.sync(); render(); });
+    $('worthCards').appendChild(b); return { key, name, b };
+  });
+  // the reader's own numbers
+  function slider(id, label, lo, hi, hint, get, set) {
+    const d = document.createElement('div'); d.className = 'ctl';
+    d.innerHTML = `<label for="${id}"><span><i>${label}</i></span><b></b></label><input type="range" id="${id}" min="${Math.log10(lo)}" max="${Math.log10(hi)}" step="0.01"><div class="hint">${hint}</div>`;
+    $('worthOwn').appendChild(d);
+    const inp = d.querySelector('input');
+    const show = () => { d.querySelector('b').textContent = usd(get()); inp.setAttribute('aria-valuetext', usd(get())); };
+    const sync = () => { inp.value = Math.log10(get()); show(); };
+    inp.addEventListener('input', () => { set(round2(Math.pow(10, +inp.value))); show(); render(); });
+    sync(); return { sync };
+  }
+  const sMis = slider('w_misuse', 'misuse-cost', 1000, 5e7, 'What one misuse costs society', () => misuse, v => { misuse = v; });
+  slider('w_refusal', 'refusal-cost', R.low, R.high, 'What one wrongful refusal costs. The slider covers the whole evidence range', () => refusal, v => { refusal = v; });
+
+  const pos = x => 100 * Math.min(1, Math.max(0, Math.log10(x) / 4)); // 1 to 10,000
+  const MAP = {single: [[0, 0, 5, 70, 96, 98, 99, 99], [0, 0, 1, 48, 84, 92, 93, 94], [0, 0, 0, 18, 57, 73, 77, 79], [0, 0, 0, 4, 27, 42, 48, 50], [0, 0, 0, 0, 4, 11, 15, 17]], industry: [[0, 0, 38, 99, 100, 100, 100, 100], [0, 0, 22, 94, 99, 100, 100, 100], [0, 0, 6, 77, 97, 100, 100, 100], [0, 0, 2, 52, 93, 99, 100, 100], [0, 0, 0, 16, 66, 88, 94, 95]]};
+  const COLS = [1, 3, 10, 30, 100, 300, 1000, 3000, 10000], ROWS = [4, 10, 20, 30, 40, 64];
+  const cell = p => p >= 50 ? `color-mix(in oklab, var(--pink) ${2 * p - 100}%, #f3f1ec)` : `color-mix(in oklab, var(--canary) ${100 - 2 * p}%, #f3f1ec)`;
+
+  function render() {
+    const x = round2(misuse / refusal);
+    for (const { key, name, b } of cards) {
+      const cost = DM.MISUSE_COST[key];
+      b.setAttribute('aria-pressed', cost === misuse);
+      b.innerHTML = `<span class="kind">${name}</span><span>costs society about ${usd(cost)}</span><span class="big">${num(cost / refusal)}</span><span>wrongful refusals weigh as much as one misuse</span><span class="vs">` +
+        LEVELS.map(([l, ks]) => { const [t, c] = verdict(ks, cost / refusal); return `<span>${l}</span><span class="chip ${c}">${t}</span>`; }).join('') +
+        `</span><span class="sub">${settled(cost) ? 'Same answer in all four examples whether a refusal costs $300 or $12,500.' : 'The answer depends on what a refusal costs.'}</span>`;
+    }
+    const [one, all] = LEVELS.map(([, ks]) => verdict(ks, x)[0]);
+    const say = t => t === 'Depends on the good' ? 'the answer depends on the good' : `the best policy is to ${t.toLowerCase()}`;
+    $('worthFinding').textContent = `If one misuse weighs as much as ${num(x)} wrongful refusal${x === 1 ? '' : 's'}, ` +
+      (one === all ? (one === 'Depends on the good' ? 'the answer depends on the good, with or without industry-wide screening.' : `${say(one)}, whether or not the rest of the industry screens.`)
+        : `${one === 'Depends on the good' ? 'the answer for a firm acting alone depends on the good' : `a firm acting alone does best to ${one.toLowerCase()}`}. With industry-wide screening, ${say(all)}.`);
+
+    const lo = pos(misuse / R.high), hi = pos(misuse / R.low);
+    $('tips').innerHTML = `<div class="tip"><div><b>Your setting: ${num(x)}</b></div><div class="span"><i style="left:${lo}%;width:${Math.max(0.5, hi - lo)}%"></i><b style="left:${pos(x)}%"></b></div></div>` +
+      EX.map(e => `<div class="tip"><div>${e.name}</div><div class="bar" role="img" aria-label="${e.tips.map(t => `from ${num(t.from)}: ${FAM[t.policy][0]}`).join('; ')}">` + e.tips.map((t, i) => {
+        const w = (i + 1 < e.tips.length ? pos(e.tips[i + 1].from) : 100) - pos(t.from), [l, c] = FAM[t.policy];
+        return `<span class="seg ${c}" style="width:${w}%" title="${l}, from ${num(t.from)}">${w > 24 ? l : ''}</span>`;
+      }).join('') + `<span class="pin" style="left:${pos(x)}%"></span></div></div>`).join('') +
+      `<div class="tip"><div class="sub">Refusals per misuse</div><div class="ax">${[1, 10, 100, 1000, 10000].map(v => `<span style="left:${pos(v)}%">${v.toLocaleString('en-US')}</span>`).join('')}</div></div>`;
+
+    const col = Math.max(0, COLS.findLastIndex((c, i) => i < 8 && c <= x));
+    $('maps').innerHTML = [['single', 'One firm acting alone', ['dna-single', 'cro-single']], ['industry', 'Industry-wide screening', ['dna-industry', 'cro-industry']]].map(([k, title, exs]) => {
+      const mine = EX.filter(e => exs.includes(e.key)).map(e => ROWS.findLastIndex(r => r <= 100 * e.caught + 1e-6));
+      return `<div><h4>${title}</h4><table class="map"><thead><tr><th scope="col"><span aria-hidden="true">caught</span></th>${COLS.slice(0, 8).map((c, i) => `<th scope="col" aria-label="${c} to ${COLS[i + 1]}">${c >= 1000 ? c / 1000 + 'k' : c}</th>`).join('')}</tr></thead><tbody>` +
+        MAP[k].map((r, j) => [r, j]).reverse().map(([r, j]) => `<tr><th scope="row">${ROWS[j]}–${ROWS[j + 1]}%</th>${r.map((p, i) => `<td class="${i === col && mine.includes(j) ? 'you' : ''}" style="background:${cell(p)}">${p}</td>`).join('')}</tr>`).join('') + `</tbody></table></div>`;
+    }).join('');
+    document.dispatchEvent(new CustomEvent('tradeoff', { detail: x }));
+  }
+  render();
+}
+</script>
+<script>
+{ // mark the section being read
+  const links = new Map([...document.querySelectorAll('.toc a')].map(a => [a.hash.slice(1), a]));
+  const seen = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) {
+    links.forEach(a => a.removeAttribute('aria-current'));
+    const a = links.get(e.target.id); if (a) a.setAttribute('aria-current', 'true');
+  } }, { rootMargin: '-30% 0px -65% 0px' });
+  document.querySelectorAll('.hero, section.part').forEach(x => seen.observe(x));
+}
+</script>
+</body>
+</html>
