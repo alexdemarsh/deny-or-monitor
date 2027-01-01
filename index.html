@@ -324,7 +324,7 @@ footer p{max-width:820px;margin:0}
   </div>
   <figure>
     <div class="forms" id="heroSm"></div>
-    <figcaption class="sub">Same DNA synthesis firm, same suspicious orders. Bars show expected harm per 100 malicious buyers, counting both misuse that gets through and honest customers wrongly refused or watched; shorter is better. One misuse is counted as equal to 84 wrongful refusals (<a href="#worth" style="color:inherit">section 3</a> explains why). The best choice is outlined. Every number here is a model assumption or a model result, not real-world data.</figcaption>
+    <figcaption class="sub">Same DNA synthesis firm, same suspicious orders. Bars show expected harm per 100 malicious groups of buyers, counting both misuse that gets through and honest customers wrongly refused or watched; shorter is better. One misuse is counted as equal to 84 wrongful refusals (<a href="#worth" style="color:inherit">section 3</a> explains why). The best choice is outlined. Every number here is a model assumption or a model result, not real-world data.</figcaption>
   </figure>
   </div>
 </header>
@@ -418,7 +418,7 @@ footer p{max-width:820px;margin:0}
     <div class="idea">
       <h3>Refused buyers shop around</h3>
       <p>A refusal tells the buyer they were flagged. They may give up, or learn which red flags to hide and try a less careful supplier. Where substitutes are easy, denial mostly moves harm; where this provider is a chokepoint, it can be decisive.</p>
-      <p class="num"><b class="big">80%</b><span class="src model">Model result</span><span class="txt">of refused DNA buyers in the model succeed elsewhere when one firm acts alone.</span></p>
+      <p class="num"><b class="big">84%</b><span class="src model">Model result</span><span class="txt">of refused DNA buyers in the model succeed elsewhere when one firm acts alone.</span></p>
     </div>
     <div class="idea">
       <h3>Watching deters only if people believe it</h3>
@@ -778,14 +778,14 @@ footer p{max-width:820px;margin:0}
 
   <h3>What the model results show</h3>
   <ol class="prose">
-    <li><b>For a single firm, denial mostly displaces.</b> In DNA synthesis, 80% of denied groups go on to succeed elsewhere. Denial saves only the 20% of harm lost to delay, and refuses 19 legitimate customers for each malicious group. Monitoring wins because it at least gives a chance of arrest.</li>
+    <li><b>For a single firm, denial mostly displaces.</b> In DNA synthesis, 84% of denied groups go on to succeed elsewhere. Denial saves only the 20% of harm lost to delay, and refuses 19 legitimate customers for each malicious group. Monitoring wins because it at least gives a chance of arrest.</li>
     <li><b>Industry-wide, denial works and referral adds to it.</b> With substitutes scarce and 80% coverage, deny and refer with publicity deters 88% of DNA groups. Almost all of the remaining loss (29.4 of 30.6 incidents per 100 groups) is the cost to legitimate customers.</li>
     <li><b>Secret monitoring wears away its own deterrence.</b> Monitoring in secret arrests 25% of DNA groups, but their community's perceived risk drifts from 10% to 4%. Publicising arrests keeps it rising to 17%, which turns 24% of groups away from this provider. That outweighs the 30% loss in detection, although for a single firm some of those groups just buy elsewhere.</li>
     <li><b>The level contrast is the finding.</b> Monitoring scores about the same at both levels. Denial's value comes almost entirely from the network around the provider. The same firm should act differently depending on whether its competitors screen.</li>
     <li><b>Once the network exists, screening precision limits further gains.</b> In the industry-wide cases, false positives drive the loss. Better requester checks, including OSINT, would pay off most there.</li>
   </ol>
   <div class="prose">
-    <p><b>How robust is this?</b> The exchange rate decides most of it. Refusing wins once one misuse weighs as much as about 35 wrongful denials (DNA synthesis, industry-wide), 46 (cell lines, industry-wide), 225 (cell lines, single firm) or 520 (DNA synthesis, single firm). Fraud-level misuse therefore favours monitoring in all four scenarios, and a misuse as bad as a death favours deny and refer in all four. When the other inputs vary too, the single-firm results are the less certain ones (<a href="#worth">section 3</a>).</p>
+    <p><b>How robust is this?</b> The exchange rate decides most of it. Refusing wins once one misuse weighs as much as about 35 wrongful denials (DNA synthesis, industry-wide), 46 (cell lines, industry-wide), 230 (cell lines, single firm) or 520 (DNA synthesis, single firm). Fraud-level misuse therefore favours monitoring in all four scenarios, and a misuse as bad as a death favours deny and refer in all four. When the other inputs vary too, the single-firm results are the less certain ones (<a href="#worth">section 3</a>).</p>
     <p><b>Single-firm publicity is partly redirection.</b> A share of the deterrence publicity adds, <i>publicity-redirect</i>, is specific to this provider: those groups avoid it and buy from a non-member substitute if one exists. Whether publicity still pays for a single firm turns on this one number.</p>
   </div>
   <div class="scroll">
@@ -955,7 +955,7 @@ footer p{max-width:820px;margin:0}
 <script>
 {
   const DM = window.DM;
-  const pct = x => (100 * x).toFixed(0) + '%';
+  const pct = x => Math.round(100 * x) + '%'; // Math.round avoids "-0%"
   const fmt1 = x => x.toFixed(1);
   const round2 = x => +x.toPrecision(2); // two significant figures
   const fmt0 = x => isFinite(x) ? x.toFixed(0) : 'n/a';
@@ -1033,6 +1033,7 @@ footer p{max-width:820px;margin:0}
     b.addEventListener('click', () => {
       Object.assign(P, DM.DEFAULTS, { denialsPerIncident: P.denialsPerIncident }); // keep the reader's trade-off
       for (const k in sc) if (k !== 'name') P[k] = sc[k];
+      publicityLevel = 1; // the examples' published results assume full publicity
       scenario = key;
       for (const k in inputs) inputs[k].sync();
       for (const k in presetBtns) presetBtns[k].setAttribute('aria-pressed', k === key);
@@ -1074,7 +1075,7 @@ footer p{max-width:820px;margin:0}
     const best = res.reduce((a, b) => (b.avg.loss < a.avg.loss ? b : a));
     const maxLoss = Math.max(...res.map(r => Math.max(r.avg.fpIncidents + Math.max(0, r.avg.harmNet), 0.001)));
     document.getElementById('lossCap').textContent =
-      `Lower is better. One successful misuse counts as 1 incident; one done elsewhere counts ${P.displacedHarm.toFixed(2)}; an arrest takes off ${P.arrestValue.toFixed(2)}. Honest customers are converted at ${P.denialsPerIncident.toLocaleString('en-US')} wrongful denials per incident (monitoring one counts ${P.monitorBurden.toFixed(2)} of a denial). Averaged over 20 rounds.`;
+      `Lower is better. One successful misuse counts as 1 incident; one done elsewhere counts ${P.displacedHarm.toFixed(2)}; an arrest takes off ${P.arrestValue.toFixed(2)}. Honest customers are converted at ${P.denialsPerIncident.toLocaleString('en-US')} wrongful denials per incident (monitoring one counts ${P.monitorBurden.toFixed(2)} of a denial). Averaged over 20 rounds. A total can pass 100 because the cost to honest customers is added to the misuse.`;
     document.getElementById('lossRows').innerHTML = res.map(r => {
       const fpW = 100 * r.avg.fpIncidents / maxLoss, hW = 100 * Math.max(0, r.avg.harmNet) / maxLoss;
       return `<div class="row${r === best ? ' best' : ''}"><div class="lab">${r.label}</div>
@@ -1090,16 +1091,20 @@ footer p{max-width:820px;margin:0}
     // honest customers per incident prevented
     const honest = (1 - P.maliciousShare) / P.maliciousShare;
     document.getElementById('custCap').textContent =
-      `For every malicious group, about ${honest.toFixed(0)} honest customers are flagged too (malicious-share ${pct(P.maliciousShare)}). An incident prevented is one fewer than if every flagged group got what it wanted. Fewer is better.`;
+      `For every malicious group, about ${honest.toFixed(0)} honest customers are flagged too (malicious-share ${pct(P.maliciousShare)}). An incident prevented is one fewer misuse than if every flagged group got what it wanted; arrests are not counted as prevention here. Fewer is better.`;
+    const CUST_CAP = 1000; // past this, almost nothing is prevented and the exact number means little
     const custOf = r => r.policy === 'M' ? r.avg.monitoredPerPrevented : r.avg.deniedPerPrevented;
-    const custMax = Math.max(1, ...res.map(custOf).filter(isFinite));
+    const capped = v => (isFinite(v) ? Math.min(v, CUST_CAP) : CUST_CAP);
+    const custMax = Math.max(1, ...res.map(r => capped(custOf(r))));
     document.getElementById('custRows').innerHTML = res.map(r => {
       const v = custOf(r), what = r.policy === 'M' ? 'monitored' : r.policy === 'DR' ? 'denied and referred' : 'denied';
-      const w = isFinite(v) ? 100 * v / custMax : 100;
+      const over = !isFinite(v) || v >= CUST_CAP;
+      const shown = over ? '1,000+' : Math.round(v).toLocaleString('en-US');
+      const w = 100 * capped(v) / custMax;
       return `<div class="row"><div class="lab">${r.label}</div>
-        <div class="track" title="${fmt0(v)} honest customers ${what} per incident prevented"><span style="width:${w}%;background:var(--honest)"></span></div>
-        <div class="val">${fmt0(v)}</div></div>`;
-    }).join('') + `<div class="cap" style="margin-top:4px">Monitor rows count customers monitored; deny rows count customers denied (and referred).</div>`;
+        <div class="track" title="${over ? 'almost no incidents prevented, so over 1,000' : shown} honest customers ${what} per incident prevented"><span style="width:${w}%;background:var(--honest)"></span></div>
+        <div class="val">${shown}</div></div>`;
+    }).join('') + `<div class="cap" style="margin-top:4px">Monitor rows count customers monitored; deny rows count customers denied (and referred). 1,000+ means the policy prevents almost nothing.</div>`;
 
     // findings
     const byKey = Object.fromEntries(res.map(r => [r.key, r]));
@@ -1108,12 +1113,39 @@ footer p{max-width:820px;margin:0}
     document.getElementById('findingA').innerHTML =
       `${sname}: the best policy in the model is <em>${best.label.toLowerCase()}</em>, at ${fmt1(best.avg.loss)} incidents per 100 groups (counting honest customers) against ${fmt1(runner.avg.loss)} for ${runner.label.toLowerCase()}.`;
     const monBest = Math.min(byKey.Ms.avg.loss, byKey.Mp.avg.loss), denBest = Math.min(byKey.D.avg.loss, byKey.DRs.avg.loss, byKey.DRp.avg.loss);
-    const pubHelpsM = byKey.Mp.avg.loss < byKey.Ms.avg.loss;
-    document.getElementById('findingA2').textContent =
-      (monBest < denBest
-        ? `Monitoring wins: a refused group would mostly find another supplier (substitute-chance ${P.substituteChance.toFixed(2)}, coverage ${P.coverage.toFixed(2)}), so denial mostly moves the harm while turning away honest customers: ${fmt0(byKey.D.avg.deniedPerPrevented)} denied per incident prevented.`
-        : `Refusing wins: other suppliers screen too (coverage ${P.coverage.toFixed(2)}), so a refused group has fewer places to go.`) +
-      ` Publicising monitoring ${pubHelpsM ? 'helps' : 'hurts'} here (${fmt1(byKey.Mp.avg.loss)} vs ${fmt1(byKey.Ms.avg.loss)}): it deters more groups but ${Math.round(100 * P.publicityRedirect)}% of the extra deterred shop elsewhere, and announced monitoring is easier to evade.`;
+    const escape = P.substituteChance * (1 - P.coverage); // chance a refused group gets through elsewhere
+    const perPrev = v => (!isFinite(v) || v >= 1000 ? 'over 1,000' : Math.round(v).toLocaleString('en-US'));
+    let why;
+    if (monBest < denBest) {
+      why = escape >= 0.5 && P.displacedHarm >= 0.5
+        ? `Monitoring wins: a refused group would mostly find another supplier (substitute-chance ${P.substituteChance.toFixed(2)}, coverage ${P.coverage.toFixed(2)}), so denial mostly moves the harm while turning away honest customers: ${perPrev(byKey.D.avg.deniedPerPrevented)} denied per incident prevented.`
+        : `Monitoring wins: refusing would turn away more honest customers than the misuse it stops is worth at this trade-off (${perPrev(byKey.D.avg.deniedPerPrevented)} denied per incident prevented).`;
+    } else if (P.coverage >= 0.5) {
+      why = `Refusing wins: most other suppliers screen too (coverage ${P.coverage.toFixed(2)}), so a refused group has few places to go.`;
+    } else if (escape < 0.5) {
+      why = `Refusing wins: a refused group seldom finds another supplier (substitute-chance ${P.substituteChance.toFixed(2)}), so denial stops most of the harm.`;
+    } else if (P.displacedHarm < 0.5) {
+      why = `Refusing wins: a misuse done elsewhere counts for much less than one here (displaced-harm ${P.displacedHarm.toFixed(2)}), so pushing groups away is worth it.`;
+    } else {
+      why = `Refusing wins: one misuse weighs as much as ${P.denialsPerIncident.toLocaleString('en-US')} wrongful denials here, so stopping even some of it is worth turning honest customers away.`;
+    }
+    const pubGap = byKey.Mp.avg.loss - byKey.Ms.avg.loss;
+    const redirectNote = P.publicityRedirect > 0 ? `${Math.round(100 * P.publicityRedirect)}% of the extra deterred shop elsewhere` : '';
+    let pub;
+    if (Math.abs(pubGap) < 0.05) {
+      pub = publicityLevel === 0
+        ? ` With publicity at 0, the public and quiet policies are the same.`
+        : P.detection * P.enforcement === 0
+          ? ` Publicising monitoring changes nothing here (${fmt1(byKey.Mp.avg.loss)} for both): monitoring stops no one, so there are no arrests to announce.`
+          : ` Publicising monitoring makes almost no difference here (${fmt1(byKey.Mp.avg.loss)} vs ${fmt1(byKey.Ms.avg.loss)}).`;
+    } else if (pubGap < 0) {
+      pub = ` Publicising monitoring helps here (${fmt1(byKey.Mp.avg.loss)} vs ${fmt1(byKey.Ms.avg.loss)}): the extra deterrence outweighs ` +
+        (P.publicityRedirect > 0 ? `the ${Math.round(100 * P.publicityRedirect)}% of newly deterred groups who shop elsewhere and the easier evasion of announced monitoring.` : `the easier evasion of announced monitoring.`);
+    } else {
+      pub = ` Publicising monitoring hurts here (${fmt1(byKey.Mp.avg.loss)} vs ${fmt1(byKey.Ms.avg.loss)}): it deters more groups, but ` +
+        (redirectNote ? `${redirectNote}, and announced monitoring is easier to evade.` : `announced monitoring is easier to evade.`);
+    }
+    document.getElementById('findingA2').textContent = why + pub;
 
     drawBeliefs(res);
   }
@@ -1195,9 +1227,9 @@ footer p{max-width:820px;margin:0}
     const firm = best(0), sect = best(1), cross = best(2);
     const mCross = out[2].res[0].r.complete, mSect = out[1].res[0].r.complete;
     document.getElementById('findingB').innerHTML =
-      `In the model's best case, the chance a notional project completes falls from <em>${pct(firm)}</em> with single firms to ${pct(sect)} with sector clearinghouses and <em>${pct(cross)}</em> with a cross-sector aggregator.` +
+      `In the model's best case, the chance a notional project completes falls from <em>${pct(firm)}</em> with single firms to ${pct(sect)} with sector clearinghouses` + (cross < sect - 0.005 ? ` and <em>${pct(cross)}</em> with a cross-sector aggregator.` : `, and a cross-sector aggregator adds nothing at these settings.`) +
       (mCross < mSect - 0.005 ? ` The aggregator is the only level where monitoring alone helps (${pct(mSect)} to ${pct(mCross)}).` : '') +
-      (PP.publicity > 0 ? ` Publicising its methods costs some of that: groups split purchases to avoid being linked.` : '');
+      (PP.publicity > 0 ? (cross < sect - 0.005 ? ` Publicising its methods costs some of that: groups split purchases to avoid being linked.` : ` That is because publicising its methods lets groups split purchases so their signals never link.`) : '');
   }
 
   renderA();
@@ -1231,14 +1263,18 @@ footer p{max-width:820px;margin:0}
     $('worthCards').appendChild(b); return { key, name, b };
   });
   // the reader's own numbers
-  function slider(id, label, lo, hi, hint, get, set) {
+  function slider(id, label, lo, hi, hint, get, set) { // log scale; the ends snap to lo and hi exactly
     const d = document.createElement('div'); d.className = 'ctl';
     d.innerHTML = `<label for="${id}"><span><i>${label}</i></span><b></b></label><input type="range" id="${id}" min="${Math.log10(lo)}" max="${Math.log10(hi)}" step="0.01"><div class="hint">${hint}</div>`;
     $('worthOwn').appendChild(d);
     const inp = d.querySelector('input');
     const show = () => { d.querySelector('b').textContent = usd(get()); inp.setAttribute('aria-valuetext', usd(get())); };
     const sync = () => { inp.value = Math.log10(get()); show(); };
-    inp.addEventListener('input', () => { set(round2(Math.pow(10, +inp.value))); show(); render(); });
+    inp.addEventListener('input', () => {
+      const v = +inp.value;
+      set(v >= +inp.max - 0.011 ? hi : v <= +inp.min + 0.011 ? lo : round2(Math.pow(10, v)));
+      show(); render();
+    });
     sync(); return { sync };
   }
   const sMis = slider('w_misuse', 'misuse-cost', 1000, 5e7, 'What one misuse costs society', () => misuse, v => { misuse = v; });
@@ -1260,9 +1296,10 @@ footer p{max-width:820px;margin:0}
     }
     const [one, all] = LEVELS.map(([, ks]) => verdict(ks, x)[0]);
     const say = t => t === 'Depends on the good' ? 'the answer depends on the good' : `the best policy is to ${t.toLowerCase()}`;
-    $('worthFinding').textContent = `If one misuse weighs as much as ${num(x)} wrongful refusal${x === 1 ? '' : 's'}, ` +
+    const offChart = x < 1 ? ` That is below the charts' range, which starts at 1, so they show the nearest end.` : x > 10000 ? ` That is beyond the charts' range, which ends at 10,000, so they show the nearest end.` : '';
+    $('worthFinding').textContent = (x < 1 ? `If one misuse weighs less than one wrongful refusal (${num(x)}), ` : `If one misuse weighs as much as ${num(x)} wrongful refusal${x === 1 ? '' : 's'}, `) +
       (one === all ? (one === 'Depends on the good' ? 'the answer depends on the good, with or without industry-wide screening.' : `${say(one)}, whether or not the rest of the industry screens.`)
-        : `${one === 'Depends on the good' ? 'the answer for a firm acting alone depends on the good' : `a firm acting alone does best to ${one.toLowerCase()}`}. With industry-wide screening, ${say(all)}.`);
+        : `${one === 'Depends on the good' ? 'the answer for a firm acting alone depends on the good' : `a firm acting alone does best to ${one.toLowerCase()}`}. With industry-wide screening, ${say(all)}.`) + offChart;
 
     const lo = pos(misuse / R.high), hi = pos(misuse / R.low);
     $('tips').innerHTML = `<div class="tip"><div><b>Your setting: ${num(x)}</b></div><div class="span"><i style="left:${lo}%;width:${Math.max(0.5, hi - lo)}%"></i><b style="left:${pos(x)}%"></b></div></div>` +
